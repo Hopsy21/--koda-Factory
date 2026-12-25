@@ -210,7 +210,7 @@ voze.
  INSTALACE
 ----------------------------------------------------------------
 
-Hotové APK je na GitHubu v části Releases.
+Hotové APK přidá autor na GitHub do části Releases.
 Až bude:
 
   1. Stáhni soubor APK do telefonu.

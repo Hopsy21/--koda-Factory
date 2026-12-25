@@ -162,7 +162,7 @@ Těsto, Staré Město, Trolejbusová čtvrť, Nové sídliště, Baráčky, Velk
 2. Počkej na import a spusť hru klávesou F5.
 3. Po úpravě skriptů znovu předpočítej svět, zrychlí to start: `godot --path . -s tools/upec.gd`
 
-Hotové APK je v části [Releases](https://github.com/Hopsy21/--koda-factory/releases). Skripty jsou ve `scripts/`, testy a nástroje v `tools/`, podrobnosti a historie verzí v [docs/VYVOJ.md](docs/VYVOJ.md). Textová verze tohoto popisu je v [README.txt](README.txt).
+Hotové APK přidá autor do části [Releases](https://github.com/Hopsy21/--koda-factory/releases). Skripty jsou ve `scripts/`, testy a nástroje v `tools/`, podrobnosti a historie verzí v [docs/VYVOJ.md](docs/VYVOJ.md). Textová verze tohoto popisu je v [README.txt](README.txt).
 
 ## Plány
 

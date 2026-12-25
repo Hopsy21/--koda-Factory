@@ -375,7 +375,7 @@ func _menu_priprav():
 		k.offset_bottom = q[0].y + q[1].y
 		k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		g.add_child(k)
-	popis(g, 40, P, Vector2(-600, -326), 320).text = "ŠKODA"
+	popis(g, 40, P, Vector2(-600, -326), 320).text = "RYS"
 	menu_nadpis = popis(g, 26, P, Vector2(-600, -274), 320)
 	menu_nadpis.text = "AUTO FACTORY"
 	tlac("menu", "hrat", "HRÁT", P, Vector2(-600, -222), Vector2(320, 104), H.hrat, Color(0.1, 0.5, 0.22, 0.98), 38)
@@ -385,7 +385,7 @@ func _menu_priprav():
 		y += 80
 	tlac("menu", "reklamy", "MOJE REKLAMY", P, Vector2(-600, y), Vector2(320, 70), H.rek.otevri, Color(0.4, 0.16, 0.34, 0.97), 24)
 	var od = popis(g, 13, P, Vector2(-606, 298), 332)
-	od.text = "Neoficiální fanouškovská hra, nesouvisí se\nspolečností Škoda Auto. Názvy vozidel jsou smyšlené."
+	od.text = "Fanouškovská hra, nesouvisí se Škodou Auto\nani s Českými drahami. Značky vozů jsou smyšlené."
 	# DNES
 	var nd = popis(g, 32, P, Vector2(-214, -326), 800, 0)
 	m_dnes = popis(g, 22, P, Vector2(-214, -262), 804, 0)
@@ -544,7 +544,7 @@ func mapa_lupa(k):
 func garaz_popis():
 	for t in H.KRATCE:
 		var je = H.volba[H.Vozidlo.DRUH[t]] == t
-		text("g_" + t, H.Vozidlo.TYPY[t]["jm"].substr(6).replace(" (", "\n(") + ("  ●" if je else ""))
+		text("g_" + t, H.Vozidlo.TYPY[t]["jm"].split(" ", true, 1)[1].replace(" (", "\n(") + ("  ●" if je else ""))
 		tl["g_" + t]["u"].self_modulate = Color(1.3, 1.9, 1.3) if je else Color.WHITE
 
 func hl_ukaz():

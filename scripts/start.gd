@@ -37,7 +37,7 @@ func _ready():
 	v.offset_right = -90
 	v.offset_top = -230
 	v.offset_bottom = -50
-	_radek(v, "ŠKODA AUTO FACTORY", 46, Color.WHITE)
+	_radek(v, "RYS AUTO FACTORY", 46, Color.WHITE)
 	var h = HBoxContainer.new()
 	v.add_child(h)
 	text = _radek(h, "Načítám hru", 22, Color(0.85, 0.9, 0.95))

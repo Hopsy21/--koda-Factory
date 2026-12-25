@@ -592,7 +592,7 @@ func _vuz(v, hned = false):
 	# snih na karoserii, mlha a voda na sklech
 	var sn = _snih_vozu(v)
 	var rek = H.rek.moje if v.druh != "auto" and H.rek.je(H.rek.moje) else -1
-	var kl = "%d %s %d %d" % [ted, v.get_child_count(), rek, H.rek.verze]
+	var kl = "%d %s %d %d %s" % [ted, v.get_child_count(), rek, H.rek.verze, v.barva.to_html()]
 	if not hned and v.get_meta("sez", "") == kl:
 		return
 	v.set_meta("sez", kl)
@@ -625,6 +625,8 @@ func _vuz(v, hned = false):
 					dal = m_sklo
 				elif ted == 3 and nm != "guma_plast":
 					dal = _spina(v.typ, _osy(v), sn, str(v.get_instance_id())) if telo else sn
+				if nm == "lak" and telo and H.nater.je_dp(v.typ, m.albedo_color):
+					dal = H.nater.bus_mat(v.typ, dal, true)
 				if rek >= 0 and (telo or na_sklo):
 					m.set_meta("rek", true)
 					dal = H.rek.mat(v.typ, rek, dal)

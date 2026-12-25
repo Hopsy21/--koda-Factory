@@ -1375,11 +1375,11 @@ func _kv_sev(p, v, m):
 const SOUPRAVY = {
 	"r": {"druh": "R", "jm": "RegioPanter", "cyk": 480.0, "vm": 28.0, "zr": 1.4, "pul": 26.6, "stavi": [0, 3, 5], "vozy": [["panter", 13.2, 13.2, 9.6, false], ["panter", -13.2, 13.2, 9.6, true]], "ledy": [[-3.3, 2.93], [5.3, 2.93]], "celo": Vector3(11.96, 2.86, 1.0), "oci": Vector3(0.6, 0.62, 0.82)},
 	"os": {"druh": "Os", "jm": "Regionova", "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 14.7, "stavi": [0, 2, 3, 4, 5], "vozy": [["v814", 7.0, 7.3, 4.45, false], ["v814", -7.0, 7.3, 4.45, true]], "ledy": [[3.4, 2.82]], "celo": Vector3(6.8, 2.965, 1.2), "oci": Vector3(-0.4, 0.72, 0.85)},
-	"tur": {"druh": "Os", "jm": "809 turistický", "stoji": 12.0, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 7.7, "stavi": [0, 1, 2, 3, 4, 5], "vozy": [["v809", 0.0, 7.6, 4.0, false]], "ledy": [[-3.9, 2.82], [3.9, 2.82]], "celo": Vector3(6.75, 2.95, 1.0), "oci": Vector3(0.3, 0.75, 0.85)},
+	"tur": {"druh": "Lo", "jm": "Lokálka", "stoji": 12.0, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 7.7, "stavi": [0, 1, 2, 3, 4, 5], "vozy": [["v809", 0.0, 7.6, 4.0, false]], "ledy": [[-3.9, 2.82], [3.9, 2.82]], "celo": Vector3(6.75, 2.95, 1.0), "oci": Vector3(0.3, 0.75, 0.85)},
 	"sys": {"druh": "Sp", "jm": "Sysel a 854", "cyk": 480.0, "vm": 20.0, "zr": 1.2, "pul": 51.6, "stavi": [], "vozy": [["v854", 38.6, 12.8, 8.6, false], ["vagon_mb", 13.0, 12.7, 8.6, false], ["vagon_mb", -12.6, 12.7, 8.6, true], ["sysel", -38.3, 12.8, 8.4, true]], "ledy": [[-7.7, 2.86], [7.7, 2.86]], "celo": Vector3(12.47, 3.24, 1.0), "obrat": true, "celo2": Vector3(11.5, 3.12, 1.0), "oci": Vector3(0.25, 0.72, 0.82), "oci_sysel": Vector3(-0.7, 0.84, 0.95)},
 	"rs": {"druh": "Os", "jm": "RegioPanter", "obrat": true, "cyk": 360.0, "vm": 20.0, "zr": 1.4, "pul": 26.6, "stavi": [], "vozy": [["panter", 13.2, 13.2, 9.6, false], ["panter", -13.2, 13.2, 9.6, true]], "ledy": [[-3.3, 2.93], [5.3, 2.93]], "celo": Vector3(11.96, 2.86, 1.0), "celo2": Vector3(11.96, 2.86, 1.0), "oci": Vector3(0.6, 0.62, 0.82)},
 	"oss": {"druh": "Os", "jm": "Regionova", "obrat": true, "cyk": 360.0, "vm": 20.0, "zr": 1.4, "pul": 14.7, "stavi": [], "vozy": [["v814", 7.0, 7.3, 4.45, false], ["v814", -7.0, 7.3, 4.45, true]], "ledy": [[3.4, 2.82]], "celo": Vector3(6.8, 2.965, 1.2), "celo2": Vector3(6.8, 2.965, 1.2), "oci": Vector3(-0.4, 0.72, 0.85)}}
-const VLAKY = [["r", 1, 0.0, "R 801"], ["r", 1, 240.0, "R 803"], ["tur", 0, 0.0, "Os 8091"], ["os", 0, 120.0, "Os 8141"], ["tur", 0, 240.0, "Os 8093"], ["sys", 2, 300.0, "Sp 1854"], ["rs", 3, 0.0, "Os 7201"], ["oss", 3, 180.0, "Os 7203"]]
+const VLAKY = [["r", 1, 0.0, "R 801"], ["r", 1, 240.0, "R 803"], ["tur", 0, 0.0, "Lo 8091"], ["os", 0, 120.0, "Os 8141"], ["tur", 0, 240.0, "Lo 8093"], ["sys", 2, 300.0, "Sp 1854"], ["rs", 3, 0.0, "Os 7201"], ["oss", 3, 180.0, "Os 7203"]]
 const ODJ809 = 230.0          # 3:50 odjizdi 809 z Hradejcina do Kamenice, abych stihl autobus 94 a smenu od 6:00
 const R_POSUN = 25.0          # rychliky proti ostatnim vlakum: projizdeji Hradejcinem, kdyz souprava se Syslem ceka na vyhybky
 const STOJI = 16.0
@@ -2164,7 +2164,7 @@ func tukni():
 	jedu = {"v": x[0], "j": x[1], "yaw": x[0]["auta"][x[1]]["b"].global_rotation.y, "st": -1}
 	H.hrac.yaw = jedu["yaw"] - PI * 0.5 - 0.7
 	H.hrac.pit = -0.05
-	H.zprava("Jedeš vlakem %s %s. Rozhlížej se tažením, joystickem se projdeš celým vlakem." % [x[0]["cislo"], x[0]["jm"]], 5.0)
+	H.zprava("Jedeš vlakem %s %s, dopravce %s. Rozhlížej se tažením, joystickem se projdeš celým vlakem." % [x[0]["cislo"], x[0]["jm"], H.nater.dopravce(x[0]["i"])], 5.0)
 	hl_fronta.clear()
 	hlas_rada(["vl_nastup"])
 
@@ -2811,7 +2811,7 @@ func rozhlas_rada(L, zn = "ini_start"):
 	hlas_rada([zn] + ([c] if ResourceLoader.exists("res://sounds/hlaseni/" + c + ".wav") else L) + ["ini_konec"])
 
 # namluvena hlaseni od autora hry (sounds/nadrazi/01 az 19.mp3), uz v sobe maji znelku na zacatku i na konci
-const NAHR = {0: {"R 801": "01", "R 803": "02", "Os 8141": "04", "Os 8091": "07"}, 4: {"Os 8141": "05", "Os 8091": "08"}, 3: {"Os 8141": "06", "Os 8091": "09"}}
+const NAHR = {0: {"R 801": "01", "R 803": "02", "Os 8141": "04", "Lo 8091": "07"}, 4: {"Os 8141": "05", "Lo 8091": "08"}, 3: {"Os 8141": "06", "Lo 8091": "09"}}
 var vitani_i = 0
 var vyluka_t = -999.0
 
@@ -3238,6 +3238,7 @@ func ridic_vymen(n, jm):
 	n["rid"].mesh = Vozidlo.Lide.telo(_telo_ridice(jm, n["bus"]))
 
 func _npc_novy(typ, barva: Variant = null, prazdny = false):
+	barva = H.nater.barva_npc(typ, barva, prazdny)
 	var b = RigidBody3D.new()
 	var T = Vozidlo.TYPY[typ]
 	b.set_meta("typ", typ)
@@ -3262,6 +3263,8 @@ func _npc_novy(typ, barva: Variant = null, prazdny = false):
 	lak.roughness = 0.35
 	lak.albedo_color = barva if barva != null else (T["lak"] if typ in ["t30", "c10"] or T.has("lak2") and barva == null and typ in H.NABIDKA["trolejbus"] else H.BARVY.pick_random())
 	H.sez.lak_npc(lak)
+	if H.nater.je_dp(typ, lak.albedo_color):
+		lak.next_pass = H.nater.bus_mat(typ, lak.next_pass)
 	var kola = []
 	for nm in ["telo", "vnitrek", "Kolo_PL", "Kolo_PP", "Kolo_ZL", "Kolo_ZP"]:
 		if not ResourceLoader.exists("res://models/npc/" + typ + "_" + nm + ".res"):

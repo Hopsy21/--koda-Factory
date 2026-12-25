@@ -356,6 +356,9 @@ func _spoj(x, odkud = ""):
 	var c = x[4].split("  ")
 	_radek(c[1] if c.size() > 1 else x[4], ("%s · " % odkud if odkud != "" else "") + ("%s · " % c[2] if c.size() > 2 else "") + "za " + _doba(x[1] + x[3]), x[2], "", null, x[0])
 	R[-1]["linka"] = c[0]
+	var dp = H.nater.dopravce_c(c[0])
+	if dp != "":
+		R[-1]["b"] = R[-1]["b"].replace("kol. ", "k. ") + " · " + dp
 	R[-1]["zp"] = int(x[3])
 
 func _doba(m):
@@ -717,6 +720,8 @@ func _dis(co):
 		return "Všechny vlaky jedou včas." if L.is_empty() else "Zpoždění mají: " + ", ".join(L.map(func(v): return "%s %s" % [v["cislo"], "stojí po nehodě" if v["stav"] != "" else "+%d min" % W.zpozdeni(v)])) + "."
 	if co == "silnice":
 		return "%s je uzavřená, je tam značená objížďka." % H.uzav.U[H.uzav.ted][0] if H.uzav.ted >= 0 else "Všechny silnice jsou průjezdné."
+	if co == "nater":
+		return H.nater.prehled()
 	if co == "nb":
 		return "Ano, linka NB jezdí z autobusového nádraží do Hradějčína." if W.nb_jede() else "Ne, vlaky jezdí normálně."
 	var L = _cesta([["Nádraží", ["Bus 90"], 1], ["Těsto hl. n.", ["Hradějčín"], 1]])

@@ -1,11 +1,11 @@
 <p align="center"><img src="docs/loga/dpmt_logo.svg" height="130" alt="DPMT, Dopravní podnik města Těsto"></p>
 
-# Škoda Auto Factory
+# Rys Auto Factory
 
 **Fanouškovská hra pro Android z vymyšleného českého města trolejbusů.**
-Verze 1.3.1 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
+Verze 1.4.2 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
 
-> Neoficiální fanouškovská hra. Nesouvisí se společností Škoda Auto a není jí podporovaná.
+> Neoficiální fanouškovská hra. Nesouvisí se společností Škoda Auto ani s Českými drahami. Hra se dřív jmenovala Škoda Auto Factory.
 
 ![Vozovna trolejbusů](docs/vozovna.jpg)
 
@@ -30,6 +30,14 @@ Jsi řidič nebo řidička v Těstě. Ráno přijdeš do vozovny, vezmeš si vů
 - bourat: plech se mačká, skla se tříští, motor může hořet
 - vyrobit si vlastní reklamy a polepy na vozy
 - nakupovat, vydělávat, bydlet a spát ve vlastním domku
+
+## Kocour a Rys
+
+<p><img src="docs/loga/kocour.png" height="90" alt="Kocour"> &nbsp; <img src="docs/loga/rys.png" height="90" alt="Rys"></p>
+
+Vozy vyrábí vymyšlená automobilka z Těsta. Do roku 1989 se jmenovala **Kocour**, od roku 1990 je to **Rys**. Celou historii najdeš na tabuli v hale.
+
+![Tabule s historií v hale](docs/historie.jpg)
 
 ## Vozy
 
@@ -68,7 +76,11 @@ Jsi řidič nebo řidička v Těstě. Ráno přijdeš do vozovny, vezmeš si vů
 
 <img src="docs/loga/tdr_logo.svg" height="70" alt="Těstské dráhy">
 
-Kolem celé mapy vede dvoukolejná trať s trolejí, na severu je další rovná trať. Jezdí po nich rychlíky, osobní vlaky i spěšný vlak se Syslem. Mají výhybky, návěstidla, přejezdy se závorami, rozhlas a LED tabule se zpožděním. Srážka na přejezdu způsobí zpoždění a po těžké nehodě vlak vykolejí.
+Kolem celé mapy vede dvoukolejná trať s trolejí, na severu je další rovná trať. Prvních osm vlaků půjčily Těstským drahám České dráhy. Během hry je Těstské dráhy jeden po druhém převezmou a přelakují na červenou. Kdo vlak provozuje, je vidět v jízdních řádech.
+
+![Vlak v nátěru Těstských drah](docs/natery.jpg)
+
+Po kolejích jezdí rychlíky, osobní vlaky i spěšný vlak se Syslem. Mají výhybky, návěstidla, přejezdy se závorami, rozhlas a LED tabule se zpožděním. Srážka na přejezdu způsobí zpoždění a po těžké nehodě vlak vykolejí.
 
 ## Telefon
 
@@ -116,7 +128,9 @@ Plány se můžou změnit.
 
 ## Práva a poděkování
 
-Škoda je ochranná známka svého vlastníka a je tu použita bez spojení s ním. Vozy, města, linky, Těstské dráhy (TD) i Dopravní podnik města Těsto (DPMT) jsou vymyšlené.
+Škoda a České dráhy jsou názvy svých vlastníků a jsou tu zmíněné bez spojení s nimi. Automobilky Kocour a Rys, vozy, města, linky, Těstské dráhy (TD) i Dopravní podnik města Těsto (DPMT) jsou vymyšlené.
+
+Zvuky vlaků, hlášení nádraží a znělky dodal autor hry.
 
 Licence hry zatím není určená. Bez dohody s autorem ji nešiř ani nepoužívej ve svých projektech.
 

@@ -25,4 +25,4 @@ const SEF = {
 	"jak3": "Dneska skvěle, nikdo nic nenaboural. Zatím."}
 
 const HRAC_SEF = [["Chci si domluvit jízdu.", "jizda"], ["Co je dnes nového?", "novinky"], ["Můžu mít zítra volno?", "volno"], ["Dneska nepřijdu, je mi špatně.", "nemoc"], ["Rozbil se mi vůz.", "servis"], ["Potřebuju zálohu.", "zaloha"], ["Zasloužím si prémii?", "premie"], ["Jak se máš, šéfe?", "jak"]]
-const HRAC_DIS = [["Jezdí vlaky včas?", "vlaky"], ["Kde je zavřená silnice?", "silnice"], ["Kdy mi jede něco domů?", "domu"], ["Jede náhradní doprava?", "nb"]]
+const HRAC_DIS = [["Jezdí vlaky včas?", "vlaky"], ["Kde je zavřená silnice?", "silnice"], ["Kdy mi jede něco domů?", "domu"], ["Jede náhradní doprava?", "nb"], ["Kolik vlaků už mají Těstské dráhy?", "nater"]]

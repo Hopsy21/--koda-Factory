@@ -1395,7 +1395,7 @@ func _ridi(s, zive, hr, delta):
 		v.bezi = false
 		v.plyn = 0.0
 		v.brzdi = 0.0
-		H.zprava(v.T["jm"].substr(6).get_slice(" (", 0) + " je vyřazen!", 2.5)
+		H.zprava(v.T["jm"].split(" ", true, 1)[1].get_slice(" (", 0) + " je vyřazen!", 2.5)
 		return
 	if not v.bezi:
 		v.bezi = true

@@ -1,5 +1,5 @@
 extends Node3D
-# ŠKODA AUTO FACTORY - neoficialni fanouskovska hra
+# RYS AUTO FACTORY - neoficialni fanouskovska hra
 const Vozidlo = preload("res://scripts/vozidlo.gd")
 const Hrac = preload("res://scripts/hrac.gd")
 const Svet2 = preload("res://scripts/svet2.gd")
@@ -59,6 +59,7 @@ const Uzavirky = preload("res://scripts/uzavirky.gd")
 const Sef = preload("res://scripts/sef.gd")
 const Reklamy = preload("res://scripts/reklamy.gd")
 var rek = null
+var nater = null
 const Sezony = preload("res://scripts/sezony.gd")
 var uzav = null
 var sef = null
@@ -86,6 +87,10 @@ func _ready():
 	rek.H = self
 	add_child(rek)
 	rek.priprav()
+	nater = preload("res://scripts/nater.gd").new()
+	nater.H = self
+	add_child(nater)
+	nater.priprav()
 	for n in ["motor", "trolej", "starter", "dvere", "cvak", "naraz", "sklo", "klakson", "utah", "ohen", "hasicak", "vybuch", "pumpa", "lis", "kasa", "vlak", "houkacka", "zvonek", "brzdy", "kocky", "zvonek_z", "pip", "t89", "vrz0", "vrz1", "vrz2", "zkrat"]:
 		var w = load("res://sounds/" + n + ".wav")
 		if n in ["motor", "trolej", "klakson", "ohen", "hasicak", "pumpa", "vlak", "zvonek", "kocky", "t89"]:
@@ -196,6 +201,7 @@ func _ready():
 	hud.priprav(self)
 	tel.priprav(hud)
 	_nacti()
+	nater.dnes(true)
 	_kvalita()
 	_doba()
 	hrac.kam.current = true
@@ -1251,7 +1257,7 @@ func stani_pro(v):
 	return v.global_position.distance_to(STANI[v.druh]) < 2.5
 
 const NABIDKA = {"auto": ["auto", "zetax", "carosa", "lux", "lux2", "limo", "lux2000"], "autobus": ["autobus", "p20", "century", "c18", "c10"], "trolejbus": ["trolejbus", "dvacet", "zaks1", "zaks2", "t30", "t89"]}
-const KRATCE = {"auto": "ZETA 120", "zetax": "ZETAX 220", "carosa": "CAROSA 12", "lux": "LUX", "autobus": "706 OBLOUK", "p20": "P20", "trolejbus": "T9 JISKRA", "dvacet": "20T KLOUBOVÝ", "zaks1": "ZAKS 1.0", "zaks2": "ZAKS 2.0", "t30": "ŠKODA CITY", "t89": "T89 ZKUŠEBNÍ", "c18": "CITY 18 KLOUB", "c10": "CITY 10", "lux2": "LUX 2.0", "limo": "LUX LIMOUSINE", "lux2000": "LUX 2000", "century": "CENTURY2000"}
+const KRATCE = {"auto": "ZETA 120", "zetax": "ZETAX 220", "carosa": "CAROSA 12", "lux": "LUX", "autobus": "706 OBLOUK", "p20": "P20", "trolejbus": "T9 JISKRA", "dvacet": "20T KLOUBOVÝ", "zaks1": "ZAKS 1.0", "zaks2": "ZAKS 2.0", "t30": "RYS CITY", "t89": "T89 ZKUŠEBNÍ", "c18": "CITY 18 KLOUB", "c10": "CITY 10", "lux2": "LUX 2.0", "limo": "LUX LIMOUSINE", "lux2000": "LUX 2000", "century": "CENTURY2000"}
 
 func _novy(misto):
 	var v = Vozidlo.new()
@@ -1599,7 +1605,7 @@ func _vezmi_kopii(i):
 	if v.T.has("krehky"):
 		v.zestarni()
 	v.cislo_vozu(PARK[i][1])
-	v.lakuj(PARK[i][2] if PARK[i][2] != null else v.T["lak"])
+	v.lakuj(nater.barva_parku(PARK[i]))
 	_kopie_vratit()          # kdyz si beru jiny vuz, moje 25 zustane ve vozovne
 	_kopie_pryc(i)
 	v.freeze = false
@@ -2790,7 +2796,7 @@ func uloz():
 		return
 	for t in vozy:
 		ulozene[vozy[t].typ] = vozy[t].uloz()
-	var s = {"kval": kval, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
+	var s = {"kval": kval, "nater": nater.od, "nater_uvod": nater.uvod, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
 	if v_aute == null and vlaky.jedu == null and hrac != null:
 		s["hrac"] = [hrac.global_position.x, hrac.global_position.y, hrac.global_position.z, hrac.yaw]
 	priprav_hlas()
@@ -2834,6 +2840,8 @@ func _nacti():
 		trasa_zap = bool(s.get("trasa_zap", false))
 		mesto.nacti(s.get("mesto"))
 		vlaky.nacti(s.get("vlaky"))
+		nater.od = int(s.get("nater", -1))
+		nater.uvod = bool(s.get("nater_uvod", false))
 		tel.nacti(s.get("telefon"))
 		if not s.has("vlaky"):
 			noc = 3

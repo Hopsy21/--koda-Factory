@@ -1,5 +1,5 @@
 # Poznámky k vývoji a historie verzí
-Neoficiální fanouškovská hra pro Android, nesouvisí se společností Škoda Auto. Názvy vozidel jsou smyšlené. V této veřejné verzi mají vlaky logo vymyšlených Těstských drah a hlášení, znělky a zvuky vlaků jsou nahrazené.
+Neoficiální fanouškovská hra pro Android, nesouvisí se společností Škoda Auto. Názvy vozidel jsou smyšlené. V této veřejné verzi mají vlaky logo vymyšlených Těstských drah od začátku. Zvuky vlaků, hlášení nádraží, znělky a gong dodal autor hry.
 
 Otevři `project.godot` v Godotu 4.3 (GL Compatibility). Kód je ve `scripts/`: `main.gd` svět a dílna, `vozidlo.gd` stavba, jízda a poškození, `hrac.gd` chůze, `hud.gd` dotykové ovládání.
 
@@ -10,7 +10,7 @@ Trolejbus jede jen pod trolejí a při zapnutém proudu; v hale 3 mu jde vestav�
 Klávesnice (na PC): WASD a šipky, E akce, R demontovat, F sednout/vystoupit, X start, C kamera, mezerník ruční brzda, L světla, H klakson.
 Testy: `godot --headless --fixed-fps 60 --path . -s tools/test.gd -- 0` (části 0 až 3) a `tools/vozy.gd -- 4` (části 4 až 101).
 
-Hlášení: vestavěná hlášení čte hlas Piper cs_CZ-jirka (CC0), gong a znělky jsou vytvořené pro tuto verzi. Vlastní texty čte na telefonu stejný hlas přes zásuvný modul PiperHlas (sherpa-onnx 1.12.9, Apache 2.0; fonémy eSpeak NG, GPL 3), hotové nahrávky se ukládají do `user://hlas`. Hlas telefonu je jen záloha.
+Hlášení: vestavěná hlášení čte hlas Piper cs_CZ-jirka (CC0), gong a znělky dodal autor hry. Vlastní texty čte na telefonu stejný hlas přes zásuvný modul PiperHlas (sherpa-onnx 1.12.9, Apache 2.0; fonémy eSpeak NG, GPL 3), hotové nahrávky se ukládají do `user://hlas`. Hlas telefonu je jen záloha.
 Pozor při vlastním exportu: standardní šablona Godotu nemá v manifestu `<queries>` pro TTS, na Androidu 11+ pak vlastní hlášení nemusí mluvit. APK se staví ze šablony doplněné skriptem `tools/sablona_tts.py`. Hlas Piper přidává do šablony `tools/sablona_piper.py` (zdroj modulu je v `tools/piper_plugin`); při exportu s obyčejnou šablonou budou vlastní texty číst hlas telefonu.
 
 Novinky 0.4.0: Lux Limousine, Lux 2000, autobus Century2000, výběr všech vozů (menu → VŠECHNY VOZY), mačkání plechu a tříštění skel, převrácení, kouř, požár, hašení a výbuch, vlastní seznam zastávek (na znamení, konečná). `tools/diry.gd` hledá díry v karoserii.
@@ -18,6 +18,12 @@ Novinky 0.4.0: Lux Limousine, Lux 2000, autobus Century2000, výběr všech voz�
 Novinky 0.5.0 (`scripts/svet2.gd`, `scripts/mapa.gd`): větší mapa na západ, autobusová silnice přes offroad, zastávky s jízdními řády, linka 6, navigace šipkou, minimapa a velká mapa, vrakoviště s lisem a bazarem, peníze, nošení dílů a motory z jiných vozů, sklad, benzinka, derby v blátě se soupeři.
 
 Novinky 0.6.0 (`scripts/doprava.gd`): železnice kolem mapy, 5 nádraží, 4 vlaky podle jízdního řádu (každé nádraží jednou za hodinu, jízdenka 40 Kč), 2 přejezdy se závorami, srážky a vykolejení, herní čas (1 sekunda = 1 minuta) s dnem a nocí, doprava NPC (v menu zapnout/vypnout). Sloučené modely pro dopravu vyrábí `tools/npc.gd` do `models/npc/`.
+
+Novinky 1.4.2: hra se jmenuje Rys Auto Factory (dřív Škoda Auto Factory) a má novou ikonu.
+
+Novinky 1.4.1: vozidla mají vymyšlené značky, starší do roku 1989 KOCOUR a novější RYS, v hale visí tabule s historií (cedulky a znaky v `models/textury`).
+
+Novinky 1.4.0: vlaky půjčené od Českých drah postupně přebírají Těstské dráhy (červený nátěr, logo TD), autobusy a trolejbusy se lakují na zelenou DPMT, dopravce je v jízdních řádech (`nater.gd`).
 
 Novinky 1.3.1: rychlejší start. Hned po spuštění je vidět načítací obrazovka s průběhem (`start.gd`), silnice, koleje, kopce a trasy jsou předem spočítané v `models/svet.res` (`pec.gd`). Po úpravě skriptů spusť `godot --path . -s tools/upec.gd` (ne --headless), jinak se svět počítá při startu znovu. Drobné popisky se do světa přidávají, až když je hráč blízko.
 
@@ -27,7 +33,7 @@ Novinky 1.2.0: nové menu (HRÁT, DNES, VOZY, KAM CHCI, NASTAVENÍ, MOJE REKLAMY
 
 Opraveno v 1.1.1: klakson cizích aut (a zvuk hasičáku) hrál po prvním zatroubení donekonečna; harmoniky vozů stojících ve vozovně mají boky i zvenku.
 
-Novinky 1.1.0: Škoda T89 Zkušební (1989), zrezlý kloubový trolejbus mimo provoz, stojí ve vozovně vedle vozu 25 (i v nabídce haly 3). Sběrače má vzadu a dole, zvedají se ručně lanem na zádi. Po lehkém ťuknutí vypadne motor: otevřít zadní kryt, podržet OPRAVIT, zvednout sběrače, START. Dveře se samy otvírají a zasekávají, hlásič mele útržky, harmonika vrže i ve stání, sjeté pneumatiky kloužou. Model: `tvorba/bus.py t89`, chování: konec `scripts/vozidlo.gd`.
+Novinky 1.1.0: Kocour T89 Zkušební (1989), zrezlý kloubový trolejbus mimo provoz, stojí ve vozovně vedle vozu 25 (i v nabídce haly 3). Sběrače má vzadu a dole, zvedají se ručně lanem na zádi. Po lehkém ťuknutí vypadne motor: otevřít zadní kryt, podržet OPRAVIT, zvednout sběrače, START. Dveře se samy otvírají a zasekávají, hlásič mele útržky, harmonika vrže i ve stání, sjeté pneumatiky kloužou. Model: `tvorba/bus.py t89`, chování: konec `scripts/vozidlo.gd`.
 
 Novinky 1.0.0: mapa je asi pětkrát delší. Těsto město a hlavní nádraží zůstaly, Kamenice, Eko, Bohumín a nové město Hradějčín jsou daleko (`scripts/hradejcin.gd`): dálnice přes kopce, značky začátku a konce obcí. Bydlí se v domku v Hradějčíně (postel, lednice, sprcha, gauč s televizí), u něj stojí Lux 2000. Nová hra začíná ve 20:00, směna je od 6:00 do 20:00. Linka 90 jezdí domů do Hradějčína, linka 94 (5:00 až 9:00) z Kamenice k vozovně, obě mají jízdní řád na zastávkách. Telefon (`scripts/telefon.gd`): hodiny, jízdní řády se zpožděním, hlídání spojů, zprávy od šéfa (volno), budík, mapa, kamarádi, svítilna, peněženka. Železnice: souprava 854 + 2 červené vozy + Sysel (Sp 1854) jezdí oběma směry, výhybky, návěstidla, vlaky na sebe čekají; vozy spojují měchy a dá se projít celým vlakem. Do trolejbusů a autobusů kamarádů se dá nastoupit a povídat si. Vozovna: harmoniky u stojících kloubových vozů, prázdné vozy, stání vozu 25. Opraveno: sezení v lince 90, nekonečný rámus po srážce.
 
@@ -35,6 +41,6 @@ Novinky 0.9.1: zastávky na západní silnici otočené k vozovce, u všech zast
 
 Novinky 0.9.0: hra vede trolejbus po lince (zelené šipky, mapa), sběrače se pod trolejí samy zvednou a jinde složí. Staré Město s hrbolatou dlažbou, linka 8 a zastávka Staré Město. Trolejbusové parkoviště s 8 vozy, autobusové nádraží se stáním vozu 25. Můj trolejbus je zelená Škoda City č. 25, každý jiný vůz má vlastní číslo. Zamykání vozu, vypnutí tabulí, „Manipulační jízda, nenastupujte“. Cestující sedí na sedačkách, nastupují předními dveřmi a pípají lístky, na vystoupení zmáčknou STOP a řeknou si o zadní dveře. Směna do 20:00, linka 90 (22:00, 2:30, 3:30, 4:30, 5:30) jezdí sama po celé mapě, doma se dá spát do 3:00. Obchod s batohem. Srážka auta s vlakem = zpoždění na tabulích.
 
-Novinky 0.8.0: hranatý parciální trolejbus Škoda 30T (2012), mimo troleje jede na baterii. Trolejbusová čtvrť je zvětšená o Nové sídliště (s trolejí) a jih bez troleje: Náměstí a Jižní točna s nabíječkou. Linky 7 a 24, uvnitř vozů LED s cílem a tabulky se zastávkami. Trasy linek jsou v `TRASY_L` ve `scripts/vozidlo.gd`. Autobusy City 18 (kloubový) a City 10. Čtyři další Parciály ve vozovně si můžeš vzít (`PARK` v `main.gd`). Auta vidí i zadní článek kloubových vozů, stojící vůz objedou nebo couvnou. Nádražní hlášení `sounds/nadrazi/01.mp3` až `19.mp3` dodal autor hry (soukromé použití).
+Novinky 0.8.0: hranatý parciální trolejbus Rys City (2012), mimo troleje jede na baterii. Trolejbusová čtvrť je zvětšená o Nové sídliště (s trolejí) a jih bez troleje: Náměstí a Jižní točna s nabíječkou. Linky 7 a 24, uvnitř vozů LED s cílem a tabulky se zastávkami. Trasy linek jsou v `TRASY_L` ve `scripts/vozidlo.gd`. Autobusy City 18 (kloubový) a City 10. Čtyři další Parciály ve vozovně si můžeš vzít (`PARK` v `main.gd`). Auta vidí i zadní článek kloubových vozů, stojící vůz objedou nebo couvnou. Nádražní hlášení `sounds/nadrazi/01.mp3` až `19.mp3` dodal autor hry (soukromé použití).
 
 Novinky 0.7.0: dvojkolejná trať s trolejí. Kolej 1: rychlík RegioPanter (R 801, R 803), kolej 2: Regionova (Os 8141) a 809 (Os 8091, zastavuje i na znamení). Nádraží Těsto hl. n., Těsto město, Bohumín nad Ještědem, Kamenice a Eko s čekárnami, LED tabulemi s polohou vlaků a rozhlasem; LED i ve vlacích. Jména nádraží jsou v `STANICE` v `scripts/doprava.gd`, texty hlášení v `sounds/hlaseni/`. Vlastní nahrávka celé věty se jmenuje `vlastni_<části>.wav` (např. `vlastni_ns_r_ns_s_naves_ns_k1.wav`) a má přednost. Znělky `ini_*` a modely s logem ČD jsou jen pro soukromé použití. Sloučené modely vlaků vyrábí `tools/vlaky_sit.gd`.

@@ -1,9 +1,9 @@
 ================================================================
-                     ŠKODA AUTO FACTORY
+                      RYS AUTO FACTORY
           fanouškovská hra z českého města trolejbusů
 ================================================================
 
-  Verze:       1.3.1 (hra je stále ve vývoji)
+  Verze:       1.4.2 (hra je stále ve vývoji)
   Platforma:   Android, 64bitový telefon (arm64)
   Engine:      Godot 4.3
   Jazyk:       čeština
@@ -232,7 +232,6 @@ grafiku. Průběh vidíš na načítací obrazovce.
 ----------------------------------------------------------------
 
   * Projekt se otevírá souborem project.godot v Godotu 4.3.
-  * Podrobnosti a celá historie jsou v docs/VYVOJ.md.
   * Skripty jsou ve složce scripts, testy a nástroje v tools.
   * Po úpravě skriptů znovu předpočítej svět, zrychlí to start:
       godot --path . -s tools/upec.gd
@@ -244,6 +243,27 @@ grafiku. Průběh vidíš na načítací obrazovce.
 ----------------------------------------------------------------
  CO JE NOVÉ
 ----------------------------------------------------------------
+
+  1.4.2
+    * nový název Rys Auto Factory (dřív Škoda Auto Factory)
+    * nová ikona s hlavou rysa
+    * oprava useknutých názvů vozů Rys v nabídce
+
+  1.4.1
+    * vozidla teď vyrábí vymyšlená automobilka: starší vozy do roku
+      1989 mají značku KOCOUR, novější RYS, obě s vlastním logem
+    * v hale visí tabule s historií automobilky
+
+  1.4.0
+    * České dráhy půjčily Těstským drahám prvních osm vlaků. Během
+      hry je Těstské dráhy jeden po druhém převezmou a přelakují
+      z původních barev na červenou s logem TD.
+    * V jízdních řádech v telefonu je vidět, kdo vlak provozuje.
+      Dispečink o každém převzetí napíše a na dotaz řekne, kolik
+      vlaků už Těstské dráhy mají.
+    * Autobusy a trolejbusy se postupně lakují na zelenou
+      dopravního podniku (DPMT) se žlutou linkou a znakem.
+    * Turistický vlak se jmenuje Lokálka (Lo).
 
   1.3.1
     * rychlejší start a načítací obrazovka s průběhem
@@ -288,8 +308,9 @@ Plány se můžou změnit.
 
 Hra je neoficiální fanouškovské dílo. Škoda je ochranná známka
 svého vlastníka a je tu použita bez spojení s ním. Názvy a vzhled
-vozů ve hře jsou smyšlené. Těstské dráhy (TD) a Dopravní podnik
-města Těsto (DPMT) jsou vymyšlené firmy s vlastními logy.
+vozů ve hře jsou smyšlené. Kocour, Rys, Těstské dráhy (TD)
+a Dopravní podnik města Těsto (DPMT) jsou vymyšlené firmy
+s vlastními logy. Hra nesouvisí ani s Českými drahami.
 
 Licence hry zatím není určená. Bez dohody s autorem ji nešiř
 ani nepoužívej ve svých projektech.

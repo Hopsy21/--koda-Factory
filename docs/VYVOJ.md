@@ -19,6 +19,8 @@ Novinky 0.5.0 (`scripts/svet2.gd`, `scripts/mapa.gd`): větší mapa na západ, 
 
 Novinky 0.6.0 (`scripts/doprava.gd`): železnice kolem mapy, 5 nádraží, 4 vlaky podle jízdního řádu (každé nádraží jednou za hodinu, jízdenka 40 Kč), 2 přejezdy se závorami, srážky a vykolejení, herní čas (1 sekunda = 1 minuta) s dnem a nocí, doprava NPC (v menu zapnout/vypnout). Sloučené modely pro dopravu vyrábí `tools/npc.gd` do `models/npc/`.
 
+Novinky 1.5.0: vlaky ve stanicích otevírají dveře, nastupuje se chůzí a jízdenka 40 Kč se strhne sama. Ve vlacích sedí a chodí cestující, ve stanicích vystupují a nastupují (sedačky v `mista_vlak.gd`). Do dne 10 jsou všechny vlaky červené, v den 20 (den D) je nahradí nové soupravy TD: Blesk, Bručoun, Křeček a Cvrček s jídelním a lůžkovým vozem (`nater.gd`, `NOVE` v `doprava.gd`, sítě vyrábí `tools/vlaky_sit.gd`). V telefonu jsou Těstské noviny (`noviny.gd`). Nová grafika JEDNODUCHÁ pro slabé telefony; hra ji na slabém telefonu zapne sama hned při startu (`_poznej_telefon` v `main.gd`).
+
 Novinky 1.4.2: hra se jmenuje Rys Auto Factory (dřív Škoda Auto Factory) a má novou ikonu.
 
 Novinky 1.4.1: vozidla mají vymyšlené značky, starší do roku 1989 KOCOUR a novější RYS, v hale visí tabule s historií (cedulky a znaky v `models/textury`).

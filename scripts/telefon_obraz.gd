@@ -161,6 +161,10 @@ func _draw():
 			_galerie()
 		"fotka", "popis":
 			_fotka()
+		"noviny":
+			_noviny()
+		"clanek":
+			_clanek()
 		"had":
 			_had()
 		_:
@@ -231,7 +235,7 @@ func _domu():
 		if not T.APKY[i][0] in T.DOK:
 			for q in [[Vector2(1, 1), Color(0, 0, 0, 0.55)], [Vector2.ZERO, bi]]:
 				_pis(p + Vector2(-42, 47) + q[0], T.APKY[i][1], 84, 12, q[1], HORIZONTAL_ALIGNMENT_CENTER)
-		var ne = {"zpravy": T.neprectene, "sit": T.sit.nove}.get(T.APKY[i][0], 0)
+		var ne = {"zpravy": T.neprectene, "sit": T.sit.nove, "noviny": T.nov.nove()}.get(T.APKY[i][0], 0)
 		if ne > 0:
 			draw_circle(p + Vector2(26, -26), 11, CE, true, -1.0, true)
 			_pis(p + Vector2(14, -21), str(mini(ne, 99)), 24, 13, bi, HORIZONTAL_ALIGNMENT_CENTER, B)
@@ -591,6 +595,93 @@ func _kom():
 	_spodek(size.y - 120, Color(0.945, 0.95, 0.96))
 	_policko(RU)
 
+# ------------------------------------------------------------ NOVINY
+const NC = Color("9e1b2c")
+func _rubrika(p, r):
+	var c = T.nov.BARVY.get(r, TX)
+	var w = B.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 14
+	if p.y > 98.0 and p.y + 17 < SPOD:
+		_box(Rect2(p, Vector2(w, 17)), c, 4)
+		_pis(p + Vector2(0, 12.5), r, w, 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, B)
+
+func _noviny():
+	var S = size
+	var N = T.nov
+	var L = N.vydani(N.den)
+	var x = 24.0
+	var w = S.x - 48.0
+	var y = 140.0 - N.posun
+	for i in range(L.size()):
+		var q = L[i]
+		var fo = T.sit.foto(q["f"])
+		if i == 0:                    # titulni clanek pres celou sirku
+			var h0 = 0.0 if fo == null else w * 0.6
+			var ht = _vyska(q["t"], w - 24, 21)
+			var hp = _vyska(q["p"], w - 24, 14)
+			var h = h0 + 34 + ht + hp + 18
+			_box(_orez(Rect2(x - 8, y, w + 16, h)), Color.WHITE, 14)
+			_obr(fo, Rect2(x - 8, y, w + 16, h0))
+			_rubrika(Vector2(x + 4, y + h0 + 10), q["r"])
+			_odst(Vector2(x + 4, y + h0 + 32), q["t"], w - 24, 21, TX, B)
+			_odst(Vector2(x + 4, y + h0 + 36 + ht), q["p"], w - 24, 14, SE)
+			mista_tuk.append([_orez(Rect2(x - 8, y, w + 16, h)), N.cti.bind(q)])
+			y += h + 10
+			continue
+		var wt = w - (96.0 if fo != null else 12.0)
+		var ht = _vyska(q["t"], wt, 15.5)
+		var h = maxf(92.0 if fo != null else 0.0, 32 + ht + _vyska(q["p"], wt, 12.5) + 14)
+		_box(_orez(Rect2(x - 8, y, w + 16, h)), Color.WHITE, 14)
+		_rubrika(Vector2(x + 4, y + 10), q["r"])
+		_odst(Vector2(x + 4, y + 30), q["t"], wt, 15.5, TX, B)
+		_odst(Vector2(x + 4, y + 33 + ht), q["p"], wt, 12.5, SE)
+		if fo != null:
+			_obr(fo, Rect2(x + w - 82, y + 12, 78, h - 24))
+		mista_tuk.append([_orez(Rect2(x - 8, y, w + 16, h)), N.cti.bind(q)])
+		y += h + 10
+	N.konec = maxf(0.0, y + N.posun - SPOD + 6.0)
+	_hlava(Color.WHITE)
+	draw_rect(Rect2(9, 96, S.x - 18, 36), Color.WHITE)
+	_spodek(SPOD - 4, Color.WHITE)
+	_pis(Vector2(0, 78), "TĚSTSKÉ NOVINY", S.x, 26, NC, HORIZONTAL_ALIGNMENT_CENTER, B)
+	draw_line(Vector2(26, 88), Vector2(S.x - 26, 88), NC, 2.0, true)
+	draw_line(Vector2(26, 92), Vector2(S.x - 26, 92), Color(NC, 0.5), 1.0, true)
+	var d = int(T.H.vlaky.den)
+	_pis(Vector2(0, 116), "%s, den %d  ·  vydání č. %d" % [T.den_jm(N.den), N.den, N.den], S.x, 13, TX, HORIZONTAL_ALIGNMENT_CENTER)
+	mista_tuk = mista_tuk.filter(func(q): return q[0].size.y > 0.0).map(func(q): return [q[0].intersection(Rect2(0, 132, S.x, SPOD - 132)), q[1]]).filter(func(q): return q[0].size.y > 4.0)
+	for q in [[-1, 34.0, N.den > maxi(1, d - N.ZPET)], [1, S.x - 34.0, N.den < d]]:
+		if q[2]:
+			draw_circle(Vector2(q[1], 112), 14, Color(NC, 0.12), true, -1.0, true)
+			draw_polyline(PackedVector2Array([Vector2(q[1] - 3 * q[0], 106), Vector2(q[1] + 4 * q[0], 112), Vector2(q[1] - 3 * q[0], 118)]), NC, 2.6, true)
+			mista_tuk.push_front([Rect2(q[1] - 26, 92, 52, 40), N.list.bind(q[0])])
+
+func _clanek():
+	var S = size
+	var N = T.nov
+	var q = N.clanek
+	if q == null:
+		return
+	var fo = T.sit.foto(q["f"])
+	var x = 26.0
+	var w = S.x - 52.0
+	var y = 104.0 - N.posun
+	_box(_orez(Rect2(9, 96, S.x - 18, SPOD - 96)), Color.WHITE, 0)
+	if fo != null:
+		_obr(fo, Rect2(9, y - 8, S.x - 18, w * 0.64))
+		y += w * 0.64 + 4
+	_rubrika(Vector2(x, y), q["r"])
+	y += 24
+	y += _odst(Vector2(x, y), q["t"], w, 23, TX, B) + 6
+	y += _odst(Vector2(x, y), q["p"], w, 15, Color(0.25, 0.27, 0.3), B) + 10
+	for o in q["x"].split("\n"):
+		y += _odst(Vector2(x, y), o, w, 15, TX) if o != "" else 10.0
+	y += 14
+	if y < SPOD - 16:
+		_pis(Vector2(x, y + 10), "Redakce Těstských novin, den %d" % N.den, w, 12, SE)
+	N.konec = maxf(0.0, y + N.posun + 30.0 - SPOD)
+	_hlava(Color.WHITE)
+	_spodek(SPOD - 4, Color.WHITE)
+	_pis(Vector2(0, 78), "TĚSTSKÉ NOVINY", S.x, 20, NC, HORIZONTAL_ALIGNMENT_CENTER, B)
+
 # ------------------------------------------------------------ FOTAK A GALERIE
 func _fotak():
 	var S = size
@@ -832,6 +923,14 @@ func _ikona(k, p):
 			for q in [[-17, 10], [-17, -4], [-3, -4], [11, -4]]:
 				_box(Rect2(p + Vector2(q[0] - 7, q[1] - 7), Vector2(13, 13)), b if q[0] < 11 else CE, 4)
 			draw_circle(p + Vector2(11, 13), 5, Color(1, 0.8, 0.2), true, -1.0, true)
+		"noviny":
+			_box(Rect2(p + Vector2(-20, -21), Vector2(40, 42)), b, 4)
+			_box(Rect2(p + Vector2(-15, -16), Vector2(30, 6)), z, 1)
+			_box(Rect2(p + Vector2(-15, -6), Vector2(14, 12)), z, 1)
+			for i in range(3):
+				_box(Rect2(p + Vector2(3, -6 + i * 5), Vector2(12, 2.4)), Color(z, 0.7), 1)
+				if i < 2:
+					_box(Rect2(p + Vector2(-15, 10 + i * 5), Vector2(30, 2.4)), Color(z, 0.7), 1)
 		"svit":
 			var a = T.svitilna != null and T.svitilna.visible
 			if a:

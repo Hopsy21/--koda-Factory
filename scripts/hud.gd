@@ -426,7 +426,7 @@ func _menu_priprav():
 	nd.text = "NASTAVENÍ"
 	m_veci["nast"] = [nd]
 	y = -262
-	for q in [["kvalita", H.kvalita, "Když se hra trhá, dej ÚSPORNÁ."], ["denni", H.denni, "ČAS BĚŽÍ: střídá se den a noc a jezdí se podle hodin."], ["doprava", H.vlaky.prepni_dopravu, "Ostatní auta a autobusy na silnicích."], ["sezona", H.sez.dalsi, "Podle data v telefonu, pevně jedno období, nebo úplně VYPNUTO."]]:
+	for q in [["kvalita", H.kvalita, "Když se hra trhá, dej JEDNODUCHÁ."], ["denni", H.denni, "ČAS BĚŽÍ: střídá se den a noc a jezdí se podle hodin."], ["doprava", H.vlaky.prepni_dopravu, "Ostatní auta a autobusy na silnicích."], ["sezona", H.sez.dalsi, "Podle data v telefonu, pevně jedno období, nebo úplně VYPNUTO."]]:
 		tlac("menu", q[0], "", P, Vector2(-214, y), Vector2(804, 84), q[1], Color(0.1, 0.26, 0.34, 0.97), 24)
 		nd = popis(g, 17, P, Vector2(-206, y + 87), 790, 0)
 		nd.text = q[2]

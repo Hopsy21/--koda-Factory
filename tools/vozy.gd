@@ -1313,7 +1313,7 @@ func cast101():      # Trolejka, fotak, galerie, hra, psani vlastnich zprav, tah
 	X.foto_i=0;t.otevri("fotka");await w(.3);await f("tm_fotka");r=t.obraz.mista_tuk[0][0];await _tahni(r.get_center(),Vector2.ZERO,1);ck("popisek",t.strana=="popis");await w(.2);await f("tm_popis");t._odesli("Moje první fotka na Trolejce!");await w(.4);ck("na siti",t.strana=="sit" and X.posty[0].kdo=="JÁ");await w(14.);var mj=X.posty.filter(func(p):return p.kdo=="JÁ")[0];print("lajku ",mj.lajk," kom ",mj.kom);ck("kamaradi reaguji",mj.lajk>0 and mj.kom.size()>0);await f("tm_muj")
 	t.otevri("had");await w(.2);await f("tm_had0");X.had_start();X.jidlo=Vector2i(6,7);await w(1.6);ck("had jede a svezl",X.body==1 and X.hraje);await _tahni(Vector2(180,300),Vector2(0,60));await w(.4);ck("zatocil",X.smer==Vector2i(0,1));await f("tm_had");await w(4.);ck("naraz konci hru",not X.hraje and X.rekord>=1)
 	t.zpravy.clear();t._chat("ŠÉF");await w(.2);var pred=M.mesto.penize;t._odesli("Šéfe, půjčil bys mi nějaké peníze?");await w(4.6);ck("sef pochopil zalohu",M.mesto.penize==pred+500);t._odesli("Mohl bych mít zítra volno prosím");await w(4.6);ck("sef pochopil volno",t.volno(2));t._odesli("Autobus se mi porouchal");await w(4.6);t._odesli("bflm psvz");await w(4.6);print(t.zpravy.map(func(z):return z[1]));ck("nerozumi",t.zpravy[-1][1].begins_with("Tomuhle"));await f("tm_chat");await _tahni(Vector2(180,250),Vector2(0,200));ck("historie roluje",t.chat_p>50.);await f("tm_chat2")
-	t._chat("Lenka");t._odesli("znáš nějaký vtip?");await w(4.6);print(t.zpravy[-1]);ck("vtip",t.zpravy[-1][0]=="Lenka");var u=JSON.parse_string(JSON.stringify(t.uloz()));X.posty=[];X.fotky=[];X.rekord=0;t.nacti(u);ck("ulozeno",X.posty.size()>=5 and X.fotky.size()==3 and X.rekord>=1);t.otevri("sit");await w(.3);t.zavri()
+	t._chat("Lenka");t._odesli("znáš nějaký vtip?");await w(4.6);print(t.zpravy[-1]);ck("vtip",t.zpravy[-1][0]=="Lenka");var u=JSON.parse_string(JSON.stringify(t.uloz()));X.posty=[];X.fotky=[];X.rekord=0;t.nacti(u);print("ulozeno ",X.posty.size()," ",X.fotky," ",X.rekord);ck("ulozeno",X.posty.size()>=5 and X.fotky.size()==3 and X.rekord>=1);t.otevri("sit");await w(.3);t.zavri()
 
 func cast102():      # natery: vypujcene vlaky, lakovani po dnech, zelene vozy DPMT
 	var W=M.vlaky;var N=M.nater;W.doprava=false;W._npc_pryc();M.noc=0;M._doba();await w(.4);M.hud.visible=false
@@ -1327,9 +1327,9 @@ func cast102():      # natery: vypujcene vlaky, lakovani po dnech, zelene vozy D
 				M.hrac.global_position=b.global_transform*Vector3(0,3,20);await physics_frame;c.look_at_from_position(b.global_transform*Vector3(l*.75,2.6,l*1.35*g),b.global_transform*Vector3(0,1.8,0));c.current=true;await w(.25);c.look_at_from_position(b.global_transform*Vector3(l*.75,2.6,l*1.35*g),b.global_transform*Vector3(0,1.8,0));await f("nt_%s_%s%d"%[jm,q[0],j]);c.queue_free()
 		M.hrac.kam.current=true
 	W.cas=600.;await F.call("a")
-	kam(Vector3(-20,.1,250),Vector3(-20,1,240));var v2=W.vlaky[2];W.jedu={"v":v2,"j":0,"yaw":0.,"st":-1};W.den+=1;await w(1.5);ck("ve vlaku se nelakuje",not N.hotovo.has(2));W.vysad();await w(.2);kam(Vector3(-20,.1,250),Vector3(-20,1,240));await w(3.5);ck("prvni vlak a vuz",N.hotovo.has(2) and N.parkoviste.has(0) and N.hotovo.size()==1);print(M.tel.zpravy.slice(-2));ck("zprava",M.tel.zpravy[-1][0]=="DISPEČINK");ck("prehled 1",N.prehled().contains("1 z 8") and N.dopravce_c("Lo 8091")=="Těstské dráhy");M.hud.visible=true;M.tel.ukaz();await w(.4);M.tel.rad_i=0;M.tel.otevri("rady");await w(.3);await f("nt_rady");M.tel.zavri();M.hud.visible=false;N.uvod=false;N.uvod_t=.2;await w(.5);ck("uvod",N.uvod and M.tel.zpravy[-1][1].contains("půjčily České dráhy"))
-	var u=N.od;W.den+=12;await w(26.);for z in M.tel.zpravy:print(z[1])
-	print(N.hotovo.keys()," ",N.parkoviste.keys()," ceka ",N.ceka);N.dnes(true);ck("vsechny vlaky",N.hotovo.size()==8 and N.prehled().begins_with("Všechny vlaky už") and M.tel.zpravy.any(func(z):return z[1].contains("Smlouva")));ck("11 vozu",N.parkoviste.size()==11);ck("podil",N.podil()==1.)
+	kam(Vector3(-20,.1,250),Vector3(-20,1,240));var v2=W.vlaky[2];W.jedu={"v":v2,"j":0,"yaw":0.,"st":-1};W.den=3;await w(1.5);ck("ve vlaku se nelakuje",not N.hotovo.has(2));W.vysad();await w(.2);kam(Vector3(-20,.1,250),Vector3(-20,1,240));await w(3.5);ck("prvni vlak a vuz",N.hotovo.has(2) and N.parkoviste.has(0) and N.hotovo.size()==1);print(M.tel.zpravy.slice(-2));ck("zprava",M.tel.zpravy[-1][0]=="DISPEČINK");ck("prehled 1",N.prehled().contains("1 z 8") and N.dopravce_c("Lo 8091")=="Těstské dráhy");M.hud.visible=true;M.tel.ukaz();await w(.4);M.tel.rad_i=0;M.tel.otevri("rady");await w(.3);await f("nt_rady");M.tel.zavri();M.hud.visible=false;N.uvod=false;N.uvod_t=.2;await w(.5);ck("uvod",N.uvod and M.tel.zpravy[-1][1].contains("půjčily České dráhy"))
+	var u=N.od;W.den=u+12;await w(26.);for z in M.tel.zpravy:print(z[1])
+	print(N.hotovo.keys()," ",N.parkoviste.keys()," ceka ",N.ceka);N.dnes(true);ck("vsechny vlaky",N.hotovo.size()==8 and N.prehled().begins_with("Všechny vlaky už") and M.tel.zpravy.any(func(z):return z[1].contains("jako poslední")));ck("11 vozu",N.parkoviste.size()==11);ck("podil",N.podil()==1.)
 	await F.call("b")
 	M.uloz();var s=JSON.parse_string(FileAccess.get_file_as_string(M.ULOZ));ck("ulozeno",int(s.nater)==u)
 	kam(Vector3(62,.1,-20),Vector3(56,1.5,-31));await w(.5);await f("nt_park");kam(Vector3(-104,.1,100),Vector3(-114,1.5,110));await w(.4);await f("nt_park2")
@@ -1350,3 +1350,125 @@ func cast103():      # znacka RYS na vsech vozech, v nabidce i na voze v provozu
 	for t in ["auto","autobus","lux2000","lux2"]:
 		var n=W._npc_novy(t);n.b.global_transform=Transform3D(Basis(),Vector3(-20,V[t].r+.05,250));var g=5.4 if t=="autobus" else 2.;c.look_at_from_position(Vector3(-18.6,1.5,250-g-3.4),Vector3(-20,.9,250-g));await w(.3);c.current=true;await f("ry_n_%s"%t);n.b.queue_free();await w(.05)
 	M.hrac.kam.current=true
+
+func _zast_vlak(i,st,co=true):
+	# vlak i postavi do stanice st s otevrenymi dvermi
+	var W=M.vlaky;var v=W.vlaky[i];W.uvolni_cesty()
+	for z in v.zast.slice(1 if st!=0 else 0):
+		if z.st==st:
+			W.cas=fposmod(v.off+M.sez.namraza+(z.arr+.4 if st!=0 else z.dep-14.),v.cyk)+v.cyk;break
+	W.skok_casu();await w(.3)
+	return v
+func _k_vlaku(v,j):
+	# postavi me na nastupiste pred prvni otevrene dvere vozu j a vrati jejich udaje
+	var a=v.auta[j];var x=M.vlaky.stanice[v.stoji];var o=x.u.transform.affine_inverse()*a.b.global_position
+	M.hrac.global_position=x.u.transform*Vector3(clampf(o.x,-20,20),.7,3.4 if M.vlaky.kolej(v)==2 else -M.vlaky.KO-3.4);await w(2.2)
+	if not a.has("kr"):return null
+	var q=a.ot[0];var T=a.m.global_transform;M.hrac.global_position=T*Vector3(q.d,0,q.z*2.5);M.hrac.global_position.y=.6;M.hrac.velocity=Vector3.ZERO
+	var d=T.basis*Vector3(0,0,-q.z);M.hrac.yaw=atan2(-d.x,-d.z);M.hrac.pit=0.
+	return q
+func cast104():      # dvere vlaku, nastup chuzi za 40 Kc, vystup dvermi, den D a nove soupravy
+	var W=M.vlaky;var N=M.nater;W.doprava=false;W._npc_pryc();M.noc=0;M._doba();W.den=2;await w(.3);M.hud.visible=true;M.mesto.penize=500
+	for faze in 2:
+		if faze==1:
+			ck("pred dnem D stare",N.nove.is_empty());W.den=20;kam(Vector3(-20,.1,250),Vector3(-20,1,240));await w(16.);print(N.nove.keys()," ",N.ceka);N.dnes(true);ck("den D",N.nove.size()==8 and W.vlaky.all(func(v):return v.S==W.NOVE[v.i]));ck("zprava den D",M.tel.zpravy.any(func(z):return z[1].contains("DEN D")));ck("prehled",N.prehled().contains("Blesk"));ck("dopravce",N.dopravce(0)=="Těstské dráhy")
+		for q in [[0,3,1],[3,5,0],[2,4,0],[5,0,1],[6,6,0],[1,0,2]]:
+			var i=q[0];var v=W.vlaky[i];var st=q[1]
+			if not v.zast.any(func(z):return z.st==st):st=v.zast[1].st
+			v=await _zast_vlak(i,st);var jm="%d%s"%[faze,v.jm.left(4)+str(i)]
+			if v.stoji<0:print("nestoji ",jm," ",W.kde(v));ck("stoji "+jm,false);continue
+			var d=await _k_vlaku(v,mini(q[2],v.auta.size()-1));ck("dvere "+jm,d!=null and v.dvo>.6)
+			if d==null:continue
+			await f("dv_"+jm+"_a");var p0=M.mesto.penize;M.hud.joy=Vector2(0,-1);var t=0
+			while W.jedu==null and t<120:await physics_frame;t+=1;M.hud.joy=Vector2(0,-1)
+			ck("nastup chuzi "+jm,W.jedu!=null and M.mesto.penize==p0-40);if W.jedu==null:print(M.hrac.global_position);continue
+			for k in 55:M.hud.joy=Vector2(0,-1);await physics_frame
+			M.hud.joy=Vector2.ZERO;ck("uvnitr "+jm,W.jedu!=null and absf(W.jedu.z)<.95 and W.jedu.stoj);await w(.1);await f("dv_"+jm+"_b")
+			M.hrac.yaw+=PI/2;await w(.1);await f("dv_"+jm+"_c")
+			M.hrac.yaw+=PI/2;t=0
+			while W.jedu!=null and t<200 and v.dvo>.65:M.hud.joy=Vector2(0,-1);await physics_frame;t+=1
+			M.hud.joy=Vector2.ZERO;ck("vystup dvermi "+jm,W.jedu==null and M.hrac.global_position.y>.3 or v.dvo<=.65);if W.jedu!=null:print("zustal: dvere ",v.dvo," ",W.jedu.x," ",W.jedu.z," ",v.auta[W.jedu.j].get("ot"));await w(.3)
+			if W.jedu==null and v.dvo>.7:
+				M.hrac.yaw+=PI;t=0
+				while W.jedu==null and t<90:M.hud.joy=Vector2(0,-1);await physics_frame;t+=1
+				M.hud.joy=Vector2.ZERO;ck("podruhe neplati "+jm,W.jedu!=null and M.mesto.penize==p0-40)
+			if W.jedu!=null:W.vysad()
+			await w(.1)
+	N.nove.clear();N.dnes(true);ck("nove po nacteni",N.nove.size()==8)
+	var v=W.vlaky[0];await _zast_vlak(0,0);await w(18.);ck("dvere zavrene",v.dvo==0. and v.auta.all(func(a):return not a.has("kr") and (a.m.get_node_or_null("DvereP")==null or a.m.get_node("DvereP").visible)))
+func cast105():      # projdu cele nove soupravy: vsechny vozy, sedacky, LED, zvenku
+	var W=M.vlaky;var N=M.nater;W.doprava=false;W._npc_pryc();M.noc=0;M._doba();W.den=20;N.dnes(true);await w(.3);M.hud.visible=false;var c=Camera3D.new();M.add_child(c);c.fov=55;c.far=400.
+	for i in [0,1,2,3,5]:
+		var v=W.vlaky[i];W.jedu=null
+		for j in v.auta.size():
+			var b=v.auta[j].b;var g=1. if b.global_transform.basis.z.dot(M.slunce.global_transform.basis.z if "slunce" in M else Vector3(0,0,1))>0. else -1.
+			M.hrac.global_position=b.global_transform*Vector3(0,3,18.*g);var l=v.auta[j].q[2];var sm=1. if j==0 else -1.
+			c.current=true;c.look_at_from_position(b.global_transform*Vector3(sm*(l+5.),2.8,(l*.5+4.)*g),b.global_transform*Vector3(sm*l*.25,1.7,0));await w(.12);c.look_at_from_position(b.global_transform*Vector3(sm*(l+5.),2.8,(l*.5+4.)*g),b.global_transform*Vector3(sm*l*.25,1.7,0));await f("tv_%d_%d"%[i,j])
+			if j==0:
+				c.look_at_from_position(b.global_transform*Vector3(l+3.,2.8,1.5),b.global_transform*Vector3(l-1.,2.5,0));await w(.8);await f("tv_%d_celo"%i)
+		M.hrac.kam.current=true
+		var j=v.auta.size()-1;var typ=v.auta[j].q[0];W.jedu={"v":v,"j":j,"yaw":v.auta[j].b.global_rotation.y,"st":-1}
+		await w(.1);var y=v.auta[j].m.global_rotation.y;M.hrac.yaw=y+PI/2;M.hrac.pit=-.05;await w(.1);await f("tv_%d_sed"%i)
+		W.jedu["stoj"]=true;W.jedu["x"]=W.KABINA[typ]-.3;W.jedu["z"]=0.;var byl={};var t=0;var kr=0
+		# jde od ridiciho vozu dopredu az na konec
+		var smer=1. if v.auta[j].q[4] else -1.
+		while t<2600:
+			t+=1;var a=v.auta[W.jedu.j].m.global_transform;var d=v.auta[0].b.global_transform.basis.x if v.auta.size()>1 else -a.basis.x;M.hrac.yaw=atan2(-d.x,-d.z)
+			W.chuze_vlakem(Vector2(0,-1),1./30.,true);W.sedim()
+			if not byl.has(W.jedu.j):
+				byl[W.jedu.j]=true;await w(.1);await f("tv_%d_j%d"%[i,W.jedu.j])
+			if t%170==0:await w(.04);await f("tv_%d_t%d"%[i,kr]);kr+=1
+		print(i," ",v.jm," prosel vozy ",byl.keys()," konec ",W.jedu.j," ",W.jedu.x);ck("prosel "+str(i),byl.size()==v.auta.size()-(1 if W.CELA.has(v.auta[0].q[0])==false else 0));W.vysad();await w(.1)
+func cast106():      # aplikace Noviny
+	var W=M.vlaky;var t=M.tel;var N=t.nov;W.doprava=false;W.den=1;W.cas=600.;t.volal_den=1;kam(Vector3(-103,.1,92),Vector3(-95,1.5,92));await w(.6)
+	ck("ohlasily se",N.ohlas==1);t.ukaz();await w(.4);await f("nv_plocha");await _tuk("tf_16");ck("noviny",t.strana=="noviny" and N.cteno==1);await w(.3);await f("nv_1")
+	await _tahni(Vector2(180,500),Vector2(0,-300));ck("roluje",N.posun>100.);await f("nv_1b");await _tahni(Vector2(180,300),Vector2(0,900));ck("nahoru",N.posun==0.)
+	var r=t.obraz.mista_tuk.filter(func(q):return str(q[1].get_method())=="cti")[0][0];await _tahni(r.get_center(),Vector2.ZERO,1);ck("clanek",t.strana=="clanek");await w(.3);await f("nv_1c");t.zpet();ck("zpet",t.strana=="noviny")
+	N.nehoda("R 801")
+	for d in range(1,31):
+		W.den=d;var L=N.vydani(d);ck("den %d"%d,L.size()>=5 and L.all(func(q):return q.t!="" and q.x!="" and (q.f=="" or t.sit.foto(q.f)!=null)));print(d," ",L.map(func(q):return q.r+": "+q.t))
+	for d in [4,10,12,20,23]:
+		W.den=d;t.otevri("domu");t.otevri("noviny");await w(.3);await f("nv_%d"%d)
+	N.list(-1);ck("starsi",N.den==22);N.list(1);N.list(1);ck("ne do budoucna",N.den==23);W.den=2;ck("nehoda v novinach",N.vydani(2)[0].t.contains("vykolejil"))
+	var u=JSON.parse_string(JSON.stringify(t.uloz()));N.nehody=[];N.nacti(u.noviny);ck("ulozeno",N.nehody==[[1,"R 801"]])
+func cast107():      # cestujici: sedi, chodi, vystupuji a nastupuji; fotky do novin
+	var W=M.vlaky;var N=M.nater;W.doprava=false;W._npc_pryc();M.noc=0;M._doba();W.den=2;await w(.3);M.hud.visible=false;var c=Camera3D.new();M.add_child(c);c.fov=62;c.far=400.
+	var foto=func(jm,b,p,na):M.hrac.global_position=b.global_transform*Vector3(0,3,14);c.current=true;c.look_at_from_position(b.global_transform*p,b.global_transform*na);await w(.7);c.current=true;await f(jm);M.hrac.kam.current=true
+	for faze in 3:
+		if faze==1:W.den=10;N.dnes(true)
+		if faze==2:W.den=20;N.dnes(true)
+		for i in ([0,3] if faze<2 else [0,3,2,1,5]):
+			var v=await _zast_vlak(i,3 if i in [0,1] else (0 if i==5 else 5));var j=mini(1,v.auta.size()-1);if i==5:j=2
+			if v.stoji<0:print("nestoji ",i);continue
+			var d=await _k_vlaku(v,j);var a=v.auta[j];M.hrac.global_position.y=3.6
+			ck("sedi %d %d"%[faze,i],a.has("lid") and (a.lid.size()>0 or a.q[0]=="tdspa"));ck("vyska %d %d"%[faze,i],a.has("lid") and a.lid.all(func(l):return is_instance_valid(l[0])))
+			var g=-1. if d.z*(-1. if v.auta[j].q[4] else 1.)<0 else 1.
+			c.current=true;c.look_at_from_position(a.m.global_transform*Vector3(d.d+4.,1.9,d.z*4.4),a.m.global_transform*Vector3(d.d-.5,1.5,d.z*1.2));await w(1.6);c.current=true;await f("ce_%d_%d_ven"%[faze,i]);await w(1.6);c.current=true;await f("ce_%d_%d_ven2"%[faze,i]);await w(1.5);await f("ce_%d_%d_ven3"%[faze,i])
+			M.hrac.global_position=a.m.global_transform*Vector3(0,4,3)
+			var y=W._podlaha(a.q[0],-3.)+1.55;c.look_at_from_position(a.m.global_transform*Vector3(6.4 if a.q[2]>9 else 1.2,y,W._osa(a.q[0],3.)),a.m.global_transform*Vector3(-6.,y-.5,W._osa(a.q[0],3.)));await w(.2);c.current=true;await f("ce_%d_%d_uvn"%[faze,i])
+	M.hrac.kam.current=true;var v=W.vlaky[3];await _zast_vlak(3,5);await _k_vlaku(v,0);await w(12.);ck("nikdo nezustal viset",W.get_children().filter(func(x):return x.has_method("queue_free") and "clovek" in str(x.scene_file_path)).size()<12)
+	W._vykolej(v);await w(.3);ck("po nehode nikdo uvnitr",v.auta.all(func(a):return not a.has("lu")));ck("noviny o nehode",M.tel.nov.nehody.size()==1)
+func cast108():      # fotky do novin (tools: ulozi se do telefon/n_*.jpg), celni cedule
+	var W=M.vlaky;var N=M.nater;W.doprava=false;W._npc_pryc();M.sez.poc=0.;M.noc=0;M._doba();M.hud.visible=false;var c=Camera3D.new();M.add_child(c);c.far=400.
+	var L=[["n_cd",0,0,Vector3(24,2.6,9),Vector3(8,1.9,0),2],["n_td",0,0,Vector3(24,2.6,9),Vector3(8,1.9,0),10],["n_blesk",0,0,Vector3(16,2.4,7.5),Vector3(3,1.9,0),20],["n_krecek",3,0,Vector3(13.5,2.3,6.5),Vector3(1,1.8,0),20],["n_cvrcek",2,0,Vector3(13.5,2.3,6.5),Vector3(1,1.8,0),20],["n_brucoun",5,0,Vector3(13.5,2.8,6.5),Vector3(1,1.8,0),20],["n_jidelni",0,2,Vector3(-3.2,2.95,0),Vector3(-10,1.8,0),20],["n_spaci",1,1,Vector3(10.6,2.85,.95),Vector3(0,2.45,.95),20],["ledka",0,0,Vector3(14,3.4,1),Vector3(8,3.3,0),20]]
+	for q in L:
+		W.den=q[5];N.dnes(true);await _zast_vlak(q[1],0);await w(.2);var a=W.vlaky[q[1]].auta[q[2]]
+		for g in ([1.,-1.] if q[2]==0 else [1.]):
+			var T=a.m.global_transform;M.hrac.global_position=T*Vector3(0,5,6)
+			c.fov=48. if q[2]==0 else 66.;c.look_at_from_position(T*(q[3]*Vector3(1,1,g)),T*q[4]);await w(.9)
+			if a.has("ch"):a.ch.n.visible=false
+			T=a.m.global_transform;c.look_at_from_position(T*(q[3]*Vector3(1,1,g)),T*q[4]);c.current=true;await w(.1);await f("%s%s"%[q[0],"" if g>0 else "_b"])
+	M.hrac.kam.current=true
+func cast109():      # grafika JEDNODUCHA: porovnani se STREDNI, prepinani, ulozeni
+	var W=M.vlaky;W._npc_pryc();M.sez.poc=0.;M.noc=0;M._doba();M.hud.visible=false;var V={}
+	var L=[[Vector3(-103,.1,92),Vector3(-95,1.5,60)],[Vector3(-20,.1,250),Vector3(20,1,170)],[Vector3(20,.1,30),Vector3(60,2,40)]]
+	for e in [false,true]:
+		M.easy=e;M.kval=0 if e else 1;M._kvalita()
+		for i in L.size():
+			kam(L[i][0],L[i][1]);await w(1.4);var t0=Time.get_ticks_usec();for k in 12:await process_frame
+			var ms=(Time.get_ticks_usec()-t0)/12000.;var P=Performance;V[[e,i]]=[P.get_monitor(P.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),P.get_monitor(P.RENDER_TOTAL_PRIMITIVES_IN_FRAME),ms];print("easy " if e else "stredni ",i," ",V[[e,i]]);await f("gr_%d_%d"%[int(e),i])
+	ck("kresli mene",range(3).all(func(i):return V[[true,i]][0]<=V[[false,i]][0]));M.uloz();var s=JSON.parse_string(FileAccess.get_file_as_string(M.ULOZ));ck("ulozeno",s.easy==true and int(s.kval)==0)
+	var n=M.find_children("*","GeometryInstance3D",true,false).filter(func(x):return x.has_meta("dal0"));ck("drobnosti",n.size()>50);var x=n[0];var d=x.get_meta("dal0")
+	M.kvalita();ck("usporna",not M.easy and M.kval==0 and is_equal_approx(x.visibility_range_end,d) and not M.kval_sam and Engine.max_fps==0);M.kvalita();M.kvalita();ck("plna",M.kval==2);M.kvalita();ck("zpet jednoducha",M.easy and M.hud.visible==false);M.hud.visible=true;M.menu();await w(.3);await f("gr_menu")
+	for q in [[2.8,8,"Adreno (TM) 610",0],[3.7,8,"PowerVR Rogue GE8320",0],[1.9,4,"Mali-T720",0],[3.8,8,"Mali-G57 MC2",1],[5.6,8,"Adreno (TM) 619",1],[7.4,8,"Adreno (TM) 740",2],[11.,8,"Mali-G715",2],[0.,8,"Mali-G52 MC2",0],[7.5,8,"Xclipse 920",2],[3.7,8,"Adreno (TM) 308",0]]:
+		ck("telefon "+q[2],M.sila_telefonu(q[0],q[1],q[2])==q[3])

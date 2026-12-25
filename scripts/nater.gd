@@ -1,11 +1,13 @@
 extends Node
 # NATERY: vlaky Testskych drah (cervene) a vozy Dopravniho podniku mesta Testo (zelene).
-# Nejdriv jezdi stare soupravy, kazdy den dostane novy nater nejaky vlak nebo autobus. Modely se nemeni.
+# Nejdriv jezdi pujcene soupravy v puvodnich barvach. Do dne 10 je TD vsechny prelakuji a v den D (20) je nahradi nove vlaky.
 var H = null
-var od = -1                  # herni den, od ktereho se vozy vymenuji
+var od = -1                  # herni den, od ktereho se lakuji autobusy
 var hotovo = {}              # vlak -> true
+var nove = {}                # vlak -> true, uz jezdi nova souprava
 var parkoviste = {}
 var minule = -1
+var den_d = -1
 var ceka = []
 var uvod = false
 var uvod_t = 45.0
@@ -13,8 +15,9 @@ var t = 0.0
 var maty = {}
 const ZELENA = Color(0.08, 0.4, 0.22)
 const ORANZOVA = Color(0.95, 0.45, 0.05)       # pluh
-# vlak (poradi ve VLAKY) -> kolikaty den po zacatku vymeny vyjede v novem
-const PO = {2: 1, 0: 2, 3: 3, 5: 4, 6: 5, 1: 6, 4: 7, 7: 8}
+# vlak (poradi ve VLAKY) -> herni den, kdy ho TD prevezmou a prelakuji
+const PO = {2: 3, 0: 4, 3: 5, 5: 6, 6: 7, 1: 8, 4: 9, 7: 10}
+const DEN_D = 20
 const LAKY = {"panter": ["tmave_modra", "bila_CD", "modra_CD"], "sysel": ["sedobila", "tm_modra", "sv_modra"], "v809": ["cervena_809", "kremova_809", "celnik"], "v814": ["zluta", "zelena", "tmave_okno"],
 	"v854": ["m6323", "m6194", "m1605"], "vagon_mb": ["m6323", "m7316"]}
 const STYL = {"panter": 0, "sysel": 1, "v854": 1, "vagon_mb": 1, "v814": 2, "v809": 3}
@@ -155,19 +158,25 @@ func _nic():
 func natri_vlak(i):
 	hotovo[i] = true
 	for a in H.vlaky.vlaky[i]["auta"]:
-		var typ = a["q"][0]
-		var mi = a["m"].get_node_or_null("Telo")
-		if mi == null or not LAKY.has(typ):
-			continue
-		for k in range(mi.mesh.get_surface_count()):
-			var x = mi.mesh.surface_get_material(k)
-			var nm = x.resource_name
-			if nm in LAKY[typ] and not (nm == "zluta" and mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() < 800):
-				mi.set_surface_override_material(k, _vlak_mat(typ))
-			elif LOGA.has(nm):
-				mi.set_surface_override_material(k, _logo_mat(LOGA[nm], typ))
-			elif nm in PRYC:
-				mi.set_surface_override_material(k, _nic())
+		for nm in ["Telo", "DvereL", "DvereP"]:
+			var mi = a["m"].get_node_or_null(nm)
+			if mi != null:
+				oblec(mi, a["q"][0])
+
+func oblec(mi, typ):
+	# cerveny nater na jednu sit pujceneho vozu
+	if not LAKY.has(typ):
+		return
+	var dvere = str(mi.name) != "Telo"
+	for k in range(mi.mesh.get_surface_count()):
+		var x = mi.mesh.surface_get_material(k)
+		var nm = x.resource_name
+		if nm in LAKY[typ] and not (nm == "zluta" and not dvere and mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() < 800):
+			mi.set_surface_override_material(k, _vlak_mat(typ))
+		elif LOGA.has(nm):
+			mi.set_surface_override_material(k, _logo_mat(LOGA[nm], typ))
+		elif nm in PRYC:
+			mi.set_surface_override_material(k, _nic())
 
 # ------------------------------------------------------------ AUTOBUSY A TROLEJBUSY
 func je_dp(typ, c):
@@ -201,12 +210,12 @@ func barva_parku(q):
 	return q[2] if q[2] != null else H.Vozidlo.TYPY[q[3]]["lak"]
 
 # ------------------------------------------------------------ KALENDAR
-# 0 = vypujceny od Ceskych drah v puvodnich barvach, 1 = prelakovany v barvach TD. Treti faze (nove modely) prijde s modely.
+# 0 = vypujceny od Ceskych drah v puvodnich barvach, 1 = prelakovany v barvach TD, 2 = nova souprava TD
 func faze(i):
-	return 1 if hotovo.has(i) else 0
+	return 2 if nove.has(i) else (1 if hotovo.has(i) else 0)
 
 func dopravce(i):
-	return "Těstské dráhy" if hotovo.has(i) else "České dráhy"
+	return "Těstské dráhy" if faze(i) > 0 else "České dráhy"
 
 func dopravce_c(cislo):
 	for i in range(H.vlaky.vlaky.size()):
@@ -219,7 +228,7 @@ func _rozlouceni(i):
 	var c = H.vlaky.vlaky[i]["cislo"]
 	var zb = PO.size() - hotovo.size()
 	if zb == 0:
-		return "Vlak %s převzaly Těstské dráhy jako poslední. Smlouva s Českými drahami dnes končí. Děkujeme, že nám pomohly s rozjezdem!" % c
+		return "Vlak %s převzaly Těstské dráhy jako poslední. Všechny vlaky už jezdí v červené. Půjčené soupravy dojezdí do dne %d, pak je nahradí naše nové!" % [c, DEN_D]
 	return "Vlak %s dnes České dráhy předaly Těstským drahám. Má nový nátěr. Pod Českými drahami %s." % [c, "zbývá poslední vlak" if zb == 1 else ("ještě jezdí %d vlaky" % zb if zb < 5 else "ještě jezdí %d vlaků" % zb)]
 
 func dnes(hned = false):
@@ -230,8 +239,14 @@ func dnes(hned = false):
 	minule = den
 	ceka = []
 	for i in PO:
-		if not hotovo.has(i) and den - od >= PO[i]:
+		if den >= DEN_D:
+			if not nove.has(i):
+				ceka.append(["nova", i])
+		elif not hotovo.has(i) and den >= PO[i]:
 			ceka.append(["vlak", i])
+	if den == DEN_D and den_d != den and not hned:
+		H.tel.napis("DISPEČINK", "Dnes je DEN D! Půjčené soupravy končí a na trať vyjíždí nové vlaky Těstských drah: Blesk, Bručoun, Křeček a Cvrček. Tak ať to jede!")
+	den_d = den
 	for i in range(H.kopie.size()):
 		if not parkoviste.has(i) and barva_parku(H.PARK[i]) == ZELENA:
 			ceka.append(["vuz", i])
@@ -243,6 +258,10 @@ func dnes(hned = false):
 func _proved(x):
 	if x[0] == "vlak":
 		natri_vlak(x[1])
+	elif x[0] == "nova":
+		nove[x[1]] = true
+		hotovo[x[1]] = true
+		H.vlaky.vymen(H.vlaky.vlaky[x[1]])
 	else:
 		parkoviste[x[1]] = true
 		_prelakuj(H.kopie[x[1]], H.PARK[x[1]][3], ZELENA)
@@ -252,6 +271,8 @@ func _daleko(x):
 		return H.kopie[x[1]].global_position.distance_to(H.hrac.global_position) > 90.0
 	var v = H.vlaky.vlaky[x[1]]
 	if H.vlaky.jedu != null and H.vlaky.jedu["v"] == v:
+		return false
+	if x[0] == "nova" and (v["stav"] != "" or not H.vlaky.fronta.is_empty() or H.vlaky.pocita != null):
 		return false
 	return v["auta"].all(func(a): return a["b"].global_position.distance_to(H.hrac.global_position) > 340.0)
 
@@ -268,6 +289,12 @@ func _prelakuj(b, typ, c):
 func prehled():
 	var n = hotovo.size()
 	var c = PO.size()
+	if nove.size() == c:
+		return "Jezdí už jen nové vlaky Těstských drah: Blesk, Bručoun, Křeček a Cvrček."
+	if H.vlaky.den >= DEN_D:
+		return "Dnes nasazujeme nové vlaky, vyjelo jich %d z %d." % [nove.size(), c]
+	if n == c:
+		return "Všechny vlaky už patří Těstským drahám. Nové soupravy vyjedou v den D, to je den %d, zbývá %d." % [DEN_D, DEN_D - H.vlaky.den]
 	var s = "Všech %d vlaků zatím jezdí pod Českými drahami. Těstské dráhy je mají půjčené a postupně je převezmou." % c if n == 0 else ("Těstské dráhy už převzaly %d z %d vlaků, zbytek jezdí pod Českými drahami." % [n, c] if n < c else "Všechny vlaky už patří Těstským drahám. Smlouva s Českými drahami skončila.")
 	for i in PO:
 		if not hotovo.has(i):
@@ -284,7 +311,7 @@ func _process(d):
 		uvod_t -= d
 		if uvod_t < 0.0:
 			uvod = true
-			H.tel.napis("DISPEČINK", "Těstské dráhy začínají jezdit! Prvních %d vlaků nám půjčily České dráhy. Každý den jeden převezmeme a přelakujeme na červenou. Kdo vlak provozuje, vidíš v jízdních řádech." % PO.size())
+			H.tel.napis("DISPEČINK", "Těstské dráhy začínají jezdit! Prvních %d vlaků nám půjčily České dráhy. Do dne 10 je všechny převezmeme a přelakujeme na červenou, v den %d je nahradí úplně nové soupravy. Víc se dočteš v telefonu v aplikaci Noviny." % [PO.size(), DEN_D] if H.vlaky.den < DEN_D else "Na trať vyjely nové vlaky Těstských drah: Blesk, Bručoun, Křeček a Cvrček. Víc se dočteš v telefonu v aplikaci Noviny.")
 	t -= d
 	if t > 0.0 or ceka.is_empty():
 		return
@@ -296,6 +323,6 @@ func _process(d):
 			if H.tel != null:
 				if x[0] == "vlak":
 					H.tel.napis("DISPEČINK", _rozlouceni(x[1]))
-				else:
+				elif x[0] == "vuz":
 					H.tel.napis("DISPEČINK", "Vůz č. %s je přelakovaný na zelenou dopravního podniku a stojí zpátky na svém místě." % H.PARK[x[1]][1])
 			break

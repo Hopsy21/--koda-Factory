@@ -775,7 +775,7 @@ func krok(d):
 	pm.set_shader_parameter("typ", typ)
 	pm.set_shader_parameter("sila", sila)
 	pm.set_shader_parameter("svetlo", 1.0 - 0.62 * [0.0, 0.5, 1.0, H.vlaky.tma][H.noc])
-	pad.multimesh.visible_instance_count = [500, 900, 1500][H.kval]
+	pad.multimesh.visible_instance_count = 220 if H.easy else [500, 900, 1500][H.kval]
 	m_sklo.set_shader_parameter("voda", pada if typ == 1 else (pada * 0.25 if ted == 3 else 0.0))
 	m_sklo.set_shader_parameter("mlha", 0.8 if ted == 3 else (0.65 * pada if typ == 1 else 0.0))
 	# mokry asfalt je tmavsi

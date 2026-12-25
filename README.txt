@@ -3,7 +3,7 @@
           fanouškovská hra z českého města trolejbusů
 ================================================================
 
-  Verze:       1.4.2 (hra je stále ve vývoji)
+  Verze:       1.5.0 (hra je stále ve vývoji)
   Platforma:   Android, 64bitový telefon (arm64)
   Engine:      Godot 4.3
   Jazyk:       čeština
@@ -243,6 +243,19 @@ grafiku. Průběh vidíš na načítací obrazovce.
 ----------------------------------------------------------------
  CO JE NOVÉ
 ----------------------------------------------------------------
+
+  1.5.0
+    * vlaky ve stanicích otevírají dveře. Stačí vejít dovnitř,
+      jízdenka 40 Kč se strhne sama.
+    * ve vlacích sedí a chodí cestující, ve stanicích vystupují
+      a nastupují
+    * do dne 10 jsou všechny vlaky červené. V den 20 je nahradí nové
+      soupravy Těstských drah: Blesk, Bručoun, Křeček a Cvrček,
+      s jídelním a lůžkovým vozem.
+    * v telefonu jsou Těstské noviny: každý den nové vydání o městě,
+      dopravě, železnici a změnách dopravce
+    * grafika JEDNODUCHÁ pro slabé telefony. Hra slabý telefon
+      pozná a zapne ji sama hned při startu.
 
   1.4.2
     * nový název Rys Auto Factory (dřív Škoda Auto Factory)

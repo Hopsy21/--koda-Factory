@@ -16,12 +16,13 @@ const MISTA = ["Hradějčín", "Hradějčín, sídliště", "Hradějčín, nádr
 const APKY = [["volat", "Telefon", Color(0.16, 0.62, 0.3)], ["zpravy", "Zprávy", Color(0.13, 0.5, 0.85)], ["sef", "Moje jízda", Color(0.78, 0.2, 0.16)], ["rady", "Jízdní řády", Color(0.12, 0.33, 0.68)],
 	["prace", "Do práce", Color(0.1, 0.5, 0.45)], ["domov", "Domů", Color(0.85, 0.5, 0.1)], ["mapa", "Mapa", Color(0.35, 0.6, 0.2)], ["vozy", "Moje vozy", Color(0.42, 0.3, 0.7)],
 	["sit", "Trolejka", Color(0.88, 0.16, 0.42)], ["foto", "Foťák", Color(0.3, 0.33, 0.38)], ["galerie", "Galerie", Color(0.95, 0.55, 0.12)], ["had", "Trolejhad", Color(0.15, 0.55, 0.3)],
-	["budik", "Budík", Color(0.2, 0.2, 0.24)], ["penize", "Peněženka", Color(0.22, 0.36, 0.42)], ["pocasi", "Počasí", Color(0.25, 0.62, 0.85)], ["svit", "Svítilna", Color(0.55, 0.5, 0.12)]]
+	["budik", "Budík", Color(0.2, 0.2, 0.24)], ["penize", "Peněženka", Color(0.22, 0.36, 0.42)], ["pocasi", "Počasí", Color(0.25, 0.62, 0.85)], ["svit", "Svítilna", Color(0.55, 0.5, 0.12)], ["noviny", "Noviny", Color(0.62, 0.1, 0.16)]]
 const Hovory = preload("res://scripts/hovory.gd")
 const Sit = preload("res://scripts/sit.gd")
 const Obraz = preload("res://scripts/telefon_obraz.gd")
 var obraz: Variant = null
 var sit: Variant = null
+var nov: Variant = null         # Testske noviny
 var psani: Variant = null       # policko na psani zpravy, popisku a komentare
 var tazeno = Vector2.ZERO
 var pr_t = 1.0                 # animace otevreni aplikace
@@ -58,7 +59,7 @@ func _misto_ikony(i):
 	var n = 0
 	for j in range(i):
 		n += int(not APKY[j][0] in DOK)
-	return Vector2(60 + (n % 4) * 84, 266 + (n / 4) * 94)
+	return Vector2(60 + (n % 4) * 84, 256 + (n / 4) * 79)
 
 func _tl(hud, nm, r, fn):
 	# neviditelne tlacitko, vzhled kresli telefon_obraz.gd
@@ -82,7 +83,7 @@ func priprav(hud):
 	obraz.offset_bottom = SY * 0.5
 	obraz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in range(APKY.size()):
-		_tl(hud, "tf_%d" % i, Rect2(_misto_ikony(i) - Vector2(38, 36), Vector2(76, 90)), otevri.bind(APKY[i][0]))
+		_tl(hud, "tf_%d" % i, Rect2(_misto_ikony(i) - Vector2(38, 32), Vector2(76, 79)), otevri.bind(APKY[i][0]))
 	for i in range(10):
 		_tl(hud, "tr_%d" % i, Rect2(16, 100 + i * 60, SX - 32, 60), radek.bind(i))
 	_tl(hud, "tz_min", Rect2(16, 96, 58, 48), zast.bind(-1))
@@ -99,6 +100,9 @@ func priprav(hud):
 	sit = Sit.new()
 	sit.T = self
 	add_child(sit)
+	nov = preload("res://scripts/noviny.gd").new()
+	nov.T = self
+	add_child(nov)
 	psani = LineEdit.new()
 	psani.anchor_left = 1.0
 	psani.anchor_right = 1.0
@@ -144,7 +148,7 @@ func zpet():
 		return
 	if strana == "hovor":
 		zaves()
-	otevri({"chat": "zpravy", "kom": "sit", "popis": "galerie", "fotka": "galerie"}.get(strana, "domu"))
+	otevri({"chat": "zpravy", "kom": "sit", "popis": "galerie", "fotka": "galerie", "clanek": "noviny"}.get(strana, "domu"))
 
 func zavri():
 	if hovor != null:
@@ -171,6 +175,13 @@ func otevri(k):
 		neprectene = 0
 	if k != "hovor" and hovor != null:
 		zaves()
+	if k == "noviny" and strana != "clanek":
+		nov.otevri()
+	elif k == "clanek":
+		nov.posun2 = nov.posun
+		nov.posun = 0.0
+	elif k == "noviny":
+		nov.posun = nov.posun2
 	if strana == "domu" and k != "domu":     # aplikace se rozbali ze sve ikony
 		for i in range(APKY.size()):
 			if APKY[i][0] == k:
@@ -198,6 +209,8 @@ func tah(d, b):
 		b["je"] = false
 	if strana in ["sit", "galerie"]:
 		sit.posun = clampf(sit.posun - d.y, 0.0, sit.konec)
+	elif strana in ["noviny", "clanek"]:
+		nov.posun = clampf(nov.posun - d.y, 0.0, nov.konec)
 	elif strana in ["chat", "kom"]:
 		chat_p = clampf(chat_p + d.y, 0.0, obraz.chat_max)
 	elif strana == "foto":
@@ -889,13 +902,14 @@ func krok(delta):
 		elif not w["hot"] and q[1] + q[3] <= 15.0:
 			w["hot"] = true
 			upozorni("Za %d min ti jede %s ze zastávky %s." % [int(q[1] + q[3]), q[4], od])
+	nov.krok()
 	if H.hud.skup["telefon"].visible:
 		_kresli()
 	var L = neprectene
 	H.hud.text("telefon", ("VOLÁ ŠÉF" if prichozi != null else "TELEFON\n" + W.cas_text()) + ("  ●%d" % L if L > 0 else ""))
 
 func uloz():
-	return {"sit": sit.uloz(), "zpravy": zpravy, "hlidam": hlidam, "neprectene": neprectene, "budik": budik, "sef": sef, "auto": auto_d, "volno_navic": volno_navic.slice(-6), "zaloha": zaloha_den, "premie": premie_od, "volal": volal_den}
+	return {"noviny": nov.uloz(), "sit": sit.uloz(), "zpravy": zpravy, "hlidam": hlidam, "neprectene": neprectene, "budik": budik, "sef": sef, "auto": auto_d, "volno_navic": volno_navic.slice(-6), "zaloha": zaloha_den, "premie": premie_od, "volal": volal_den}
 
 func nacti(s):
 	if not s is Dictionary:
@@ -911,6 +925,7 @@ func nacti(s):
 	sef = int(s.get("sef", -1))
 	auto_d = str(s.get("auto", ""))
 	sit.nacti(s.get("sit"))
+	nov.nacti(s.get("noviny"))
 	var vn = s.get("volno_navic", [])
 	if vn is Array:
 		volno_navic = vn.map(func(q): return int(q))

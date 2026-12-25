@@ -70,6 +70,10 @@ var slunce = null
 var prostredi = null
 var noc = 3
 var kval = 1
+var easy = false             # JEDNODUCHA grafika pro slabe telefony (kval je pak 0)
+var kval_sam = true          # hrac si grafiku jeste nevybral, hra ji smi sama snizit
+var fps_t = -6.0
+var fps_n = 0
 var svetla_hala = []
 var ukl_t = 0.0
 var utah_t = 0.0
@@ -202,6 +206,7 @@ func _ready():
 	tel.priprav(hud)
 	_nacti()
 	nater.dnes(true)
+	_poznej_telefon()
 	_kvalita()
 	_doba()
 	hrac.kam.current = true
@@ -2365,13 +2370,108 @@ func hrat():
 	hud.ukaz("menu", false)
 
 func kvalita():
-	kval = (kval + 1) % 3
+	# JEDNODUCHA -> USPORNA -> STREDNI -> PLNA
+	if easy:
+		easy = false
+	elif kval == 2:
+		easy = true
+		kval = 0
+	else:
+		kval += 1
+	kval_sam = false
 	_kvalita()
 	uloz()
 
+const LEHCE = 0.6            # o kolik bliz mizi drobnosti pri jednoduche grafice
+
+func _ulehci(n):
+	# drobne veci mizi driv a lampy sviti jen zblizka; puvodni hodnoty zustanou v meta
+	if n is GeometryInstance3D:
+		if easy and not n.has_meta("dal0") and n.visibility_range_end > 0.0:
+			n.set_meta("dal0", n.visibility_range_end)
+			n.visibility_range_end *= LEHCE
+		elif not easy and n.has_meta("dal0"):
+			n.visibility_range_end = n.get_meta("dal0")
+			n.remove_meta("dal0")
+	elif n is OmniLight3D or n is SpotLight3D:
+		n.distance_fade_enabled = easy
+		n.distance_fade_begin = 22.0
+		n.distance_fade_length = 10.0
+
+func _ulehci_novy(n):
+	if easy and (n is GeometryInstance3D or n is Light3D):
+		(func(): if is_instance_valid(n): _ulehci(n)).call_deferred()
+
+func _process(delta):
+	_hlidej_vykon(delta)
+
+func sila_telefonu(ram, jader, cip):
+	# 0 slaby (JEDNODUCHA), 1 slabsi (USPORNA), 2 dost silny; ram v GB, 0 = nevim
+	var c = cip.to_lower()
+	var R = RegEx.new()
+	R.compile("adreno.*?(\\d{3})")
+	var a = R.search(c)
+	var ad = int(a.get_string(1)) if a != null else 999
+	R.compile("mali-g(\\d+)")
+	a = R.search(c)
+	var ma = int(a.get_string(1)) if a != null else 999
+	if ram > 0.0 and ram < 3.3 or jader <= 4 or ad < 612 or c.contains("mali-t") or c.contains("mali-4") or ma in [31, 51, 52] or c.contains("powervr") and (c.contains("ge8") or c.contains("sgx") or c.contains("g6")):
+		return 0
+	if ram > 0.0 and ram < 5.0 or ad < 620 or ma in [57, 71, 72]:
+		return 1
+	return 2
+
+func _poznej_telefon():
+	# hned pri startu, dokud si hrac grafiku nevybere sam
+	if not kval_sam or easy or not OS.has_feature("mobile"):
+		return
+	var ram = float(OS.get_memory_info().get("physical", -1)) / 1073741824.0
+	if ram <= 0.0:
+		var f = FileAccess.open("/proc/meminfo", FileAccess.READ)
+		if f != null:
+			ram = float(f.get_line().to_int()) / 1048576.0
+	var n = sila_telefonu(maxf(0.0, ram), OS.get_processor_count(), RenderingServer.get_video_adapter_name())
+	easy = n == 0
+	kval = mini(kval, n)
+
+func _hlidej_vykon(delta):
+	# kdyz telefon nestiha a hrac si grafiku nevybral, hra ji sama o stupen snizi
+	if not kval_sam or easy or stavi or not OS.has_feature("mobile"):
+		return
+	fps_t += delta
+	if fps_t < 0.0:
+		return
+	fps_n += 1
+	if fps_t > 6.0:
+		var f = fps_n / fps_t
+		fps_t = -5.0
+		fps_n = 0
+		if f < 24.0:
+			if kval > 0 and f > 15.0:
+				kval -= 1
+			else:                  # hodne pomale: rovnou nejlehci
+				kval = 0
+				easy = true
+			_kvalita()
+			zprava("Hra běžela pomalu, zapnul jsem lehčí grafiku. Změníš ji v MENU, NASTAVENÍ.")
+
 func _kvalita():
-	hud.text("kvalita", "GRAFIKA: " + ["ÚSPORNÁ", "STŘEDNÍ", "PLNÁ"][kval])
-	get_viewport().scaling_3d_scale = [0.6, 0.8, 1.0][kval]
+	hud.text("kvalita", "GRAFIKA: JEDNODUCHÁ" if easy else "GRAFIKA: " + ["ÚSPORNÁ", "STŘEDNÍ", "PLNÁ"][kval])
+	get_viewport().scaling_3d_scale = 0.5 if easy else [0.6, 0.8, 1.0][kval]
+	get_viewport().mesh_lod_threshold = 5.0 if easy else 1.0
+	# bliz konci svet a dal je mlha, takze neni videt, jak veci mizi
+	hrac.kam.far = 240.0 if easy else 420.0
+	kam3.far = 260.0 if easy else 700.0
+	prostredi.fog_mode = Environment.FOG_MODE_DEPTH if easy else Environment.FOG_MODE_EXPONENTIAL
+	prostredi.fog_density = 1.0 if easy else 0.0012
+	prostredi.fog_depth_begin = 90.0
+	prostredi.fog_depth_end = 235.0
+	prostredi.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if easy else Environment.REFLECTION_SOURCE_BG
+	Engine.max_fps = 30 if easy else 0
+	for n in find_children("*", "GeometryInstance3D", true, false) + find_children("*", "Light3D", true, false):
+		_ulehci(n)
+	if not get_tree().node_added.is_connected(_ulehci_novy):
+		get_tree().node_added.connect(_ulehci_novy)
 	slunce.shadow_enabled = kval > 0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][kval], true)
 	get_viewport().msaa_3d = Viewport.MSAA_2X if kval == 2 else Viewport.MSAA_DISABLED
@@ -2466,6 +2566,8 @@ func _physics_process(delta):
 			_zastavky(delta)
 			_padla(delta)
 			return
+		if not m:
+			vlaky.nastup_chuzi(p.limit_length(1.0))
 		hrac.krok(delta, p.limit_length(1.0) if not m else Vector2.ZERO, hud.drzi("beh") or Input.is_physical_key_pressed(KEY_SHIFT))
 		if not m:
 			_mireni(delta)
@@ -2796,7 +2898,7 @@ func uloz():
 		return
 	for t in vozy:
 		ulozene[vozy[t].typ] = vozy[t].uloz()
-	var s = {"kval": kval, "nater": nater.od, "nater_uvod": nater.uvod, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
+	var s = {"kval": kval, "easy": easy, "kval_sam": kval_sam, "nater": nater.od, "nater_uvod": nater.uvod, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
 	if v_aute == null and vlaky.jedu == null and hrac != null:
 		s["hrac"] = [hrac.global_position.x, hrac.global_position.y, hrac.global_position.z, hrac.yaw]
 	priprav_hlas()
@@ -2827,6 +2929,8 @@ func _nacti():
 		s = JSON.parse_string(FileAccess.get_file_as_string(ULOZ))
 	if s is Dictionary and s.has("vozy"):
 		kval = clampi(int(s.get("kval", 1)), 0, 2)
+		easy = bool(s.get("easy", false))
+		kval_sam = bool(s.get("kval_sam", kval == 1))
 		noc = clampi(int(s.get("noc", 3)), 0, 3)
 		sez.volba = clampi(int(s.get("obdobi", 0)), 0, 5)
 		uzav.nacti(s.get("uzav"))

@@ -3,7 +3,7 @@
 # Rys Auto Factory
 
 **Fanouškovská hra pro Android z vymyšleného českého města trolejbusů.**
-Verze 1.4.2 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
+Verze 1.5.0 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
 
 > Neoficiální fanouškovská hra. Nesouvisí se společností Škoda Auto ani s Českými drahami. Hra se dřív jmenovala Škoda Auto Factory.
 
@@ -82,11 +82,20 @@ Kolem celé mapy vede dvoukolejná trať s trolejí, na severu je další rovná
 
 Po kolejích jezdí rychlíky, osobní vlaky i spěšný vlak se Syslem. Mají výhybky, návěstidla, přejezdy se závorami, rozhlas a LED tabule se zpožděním. Srážka na přejezdu způsobí zpoždění a po těžké nehodě vlak vykolejí.
 
+Ve stanicích vlaky otevírají dveře. Stačí vejít a jízdenka za 40 Kč se strhne sama. Uvnitř sedí a chodí cestující. V den 20 přijde den D: půjčené soupravy skončí a nahradí je nové vlaky Blesk, Bručoun, Křeček a Cvrček, i s jídelním a lůžkovým vozem.
+
+![Blesk Těstských drah](docs/nove_vlaky.jpg)
+![Jídelní vůz](docs/jidelni_vuz.jpg)
+
 ## Telefon
 
 ![Síť Trolejka](docs/trolejka.jpg)
 
-Šestnáct aplikací: Telefon, Zprávy, Moje jízda, Jízdní řády, Do práce, Domů, Mapa, Moje vozy, Trolejka (sociální síť), Foťák, Galerie, Trolejhad, Budík, Peněženka, Počasí a Svítilna. Zprávy píšeš vlastními slovy a kamarádi, dispečink i šéf ti odpoví.
+Sedmnáct aplikací: Telefon, Zprávy, Moje jízda, Jízdní řády, Do práce, Domů, Mapa, Moje vozy, Trolejka (sociální síť), Foťák, Galerie, Trolejhad, Budík, Peněženka, Počasí, Svítilna a Noviny. Zprávy píšeš vlastními slovy a kamarádi, dispečink i šéf ti odpoví.
+
+Těstské noviny vycházejí každý den. Píše se v nich o městě, dopravě, železnici a změnách dopravce.
+
+![Těstské noviny](docs/noviny.jpg)
 
 ## Svět a počasí
 

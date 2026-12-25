@@ -73,10 +73,31 @@ func _vyriz(A, x, bx):
 	B[Mesh.ARRAY_TEX_UV] = o[2]
 	return B
 
+# nove vlaky TD: [soubor, ktery uzel]; u lokomotiv zustavaji dvere soucasti skrine
+const TD = {"td40": ["td40_blesk", ""], "td70": ["td70_brucoun", ""], "td8": ["td8_cvrcek", ""], "td20": ["td20_krecek", "Vuz_A"], "td20b": ["td20_krecek", "Vuz_B"], "td90": ["td90_svist", ""],
+	"tdbt": ["td_vagon_bt", ""], "tdbdk": ["td_vagon_bdk", ""], "tdjid": ["td_vagon_jidelni", ""], "tdspa": ["td_vagon_spaci", ""]}
+
+func _kridlo(mi, m, typ):
+	# uzel dveri, ktere se ve stanici oteviraji (kabina a kupe ne)
+	if typ in ["td40", "td70"]:
+		return null
+	var q = mi
+	var k = null
+	while q != m:
+		var n = str(q.name).to_lower()
+		if n.begins_with("dvere_") and not n.begins_with("dvere_k") or n.length() == 5 and n.begins_with("door"):
+			if k == null:
+				k = q
+		q = q.get_parent()
+	return k
+
 func _init():
-	for typ in (Array(OS.get_cmdline_user_args()) if not OS.get_cmdline_user_args().is_empty() else ["panter", "v809", "v814", "sysel", "v854", "vagon_mb"]):
-		var m = load("res://models/vlaky/zdroj/" + typ + ".glb").instantiate()
+	for typ in (Array(OS.get_cmdline_user_args()) if not OS.get_cmdline_user_args().is_empty() else ["panter", "v809", "v814", "sysel", "v854", "vagon_mb"] + TD.keys()):
+		var m = load("res://models/vlaky/zdroj/" + (TD[typ][0] if TD.has(typ) else typ) + ".glb").instantiate()
 		root.add_child(m)
+		if TD.has(typ) and TD[typ][1] != "":
+			m = m.find_child(TD[typ][1], true, false)
+		var dv = {}                # kridla dveri: uzel -> site
 		var a = []
 		var b = []
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
@@ -110,7 +131,7 @@ func _init():
 					if not ruz.has(h):
 						ruz[h] = mt.albedo_texture
 					mt.albedo_texture = ruz[h]
-				var kam = zb if nm in VN else za
+				var kam = zb if nm in VN or nm == "strop" and TD.has(typ) else za
 				var A = mi.mesh.surface_get_arrays(i)
 				if PRUCHOD.has(typ):
 					for k in PRUCHOD[typ]:
@@ -119,7 +140,10 @@ func _init():
 					continue
 				kam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 				kam.surface_set_material(kam.get_surface_count() - 1, mt)
-			for q in [[za, a], [zb, b]]:
+			var kr = _kridlo(mi, m, typ)
+			if kr != null and not dv.has(kr):
+				dv[kr] = []
+			for q in ([[za, a], [zb, b]] if kr == null else [[za, dv[kr]], [zb, dv[kr]]]):
 				if q[0].get_surface_count() > 0:
 					var x = MeshInstance3D.new()
 					x.mesh = q[0]
@@ -127,5 +151,22 @@ func _init():
 					q[1].append(x)
 		slouc(a, m, typ + "_telo", "vlaky")
 		slouc(b, m, typ + "_vnitrek", "vlaky")
-		m.free()
+		# dvere: zavrene po stranach dohromady (L = zaporne z) a kazde kridlo zvlast
+		var st = {"L": [], "P": []}
+		var n = 0
+		for kr in dv:
+			var z = 0.0
+			for x in dv[kr]:
+				var g = Transform3D.IDENTITY
+				var qq = x
+				while qq != m:
+					g = qq.transform * g
+					qq = qq.get_parent()
+				z += (g * x.get_aabb()).get_center().z
+			st["P" if z > 0.0 else "L"].append_array(dv[kr])
+			slouc(dv[kr], m, "%s_dv%d" % [typ, n], "vlaky")
+			n += 1
+		for x in st:
+			slouc(st[x], m, typ + "_dvere" + x, "vlaky")
+		(m if m.get_parent() == root else m.get_parent()).free()
 	quit()

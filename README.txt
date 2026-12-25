@@ -3,7 +3,7 @@
           fanouškovská hra z českého města trolejbusů
 ================================================================
 
-  Verze:       1.5.0 (hra je stále ve vývoji)
+  Verze:       1.13.0 (hra je stále ve vývoji)
   Platforma:   Android, 64bitový telefon (arm64)
   Engine:      Godot 4.3
   Jazyk:       čeština
@@ -210,7 +210,7 @@ voze.
  INSTALACE
 ----------------------------------------------------------------
 
-V repozitáři je zdrojový projekt, hotové APK tu zatím není.
+Hotové APK je na GitHubu v části Releases.
 Až bude:
 
   1. Stáhni soubor APK do telefonu.
@@ -243,6 +243,70 @@ grafiku. Průběh vidíš na načítací obrazovce.
 ----------------------------------------------------------------
  CO JE NOVÉ
 ----------------------------------------------------------------
+
+  1.13.0
+    - den 14 až 21: na místě staré továrny vyroste Tovární náměstí
+      s kašnou, tržnicí a kavárnou
+    - od dne 14 se všechny vozy montují v trolejbusovém depu
+    - den 30 až 37: na jihu města se staví nová továrna s linkami,
+      roboty, kotelnou a vlečkou, od dne 37 se montuje v ní
+    - trolej vede až do haly nové továrny
+    - přestavěné hlavní nádraží má digitální displeje odjezdů
+      a příjezdů, stará nádraží starší tabule
+
+  1.12.0
+    - linky 1 až 11 jezdí oběma směry podle jízdního řádu,
+      časy jsou na zastávkách i v telefonu
+    - den 10: nové Potraviny
+    - den 12 až 14: nová silnice před hlavním nádražím
+    - den 15 až 19: přestavba hlavního nádraží, nová hala, podchod,
+      výtahy, digitální tabule a výluková stanice
+    - linka 24 jezdí přes Hlavní nádraží, kloubové vozy jinudy
+    - kloubové trolejbusy mají sběrače vzadu
+    - opravená navigace linky 24
+    - náhradní čerpání stojí u zkušební dráhy a po otevření nové
+      benzinky zmizí
+    - všechny stavby mají článek v Novinách
+
+  1.10.0
+    - tři uložené hry: menu, ULOŽENÉ HRY
+    - SAVE, RESET a návrat na začátek dne
+
+  1.9.0
+    - den 12 až 14: kus továrny se zbourá a vyroste park až k nádraží
+    - montáž trolejbusů je od dne 12 v novém depu
+    - zastávka Továrna se od dne 14 jmenuje Hlavní nádraží
+    - den 17 až 27: opravují se všechny ostatní zastávky
+    - hlášení a vlastní zastávky v každém autobusu a trolejbusu
+
+  1.8.0
+    * VELKÁ PŘESTAVBA: místa se během dnů bourají a staví znovu
+    * den 3 až 5 zmizí stará vozovna u továrny, den 11 a 12 tam
+      vyroste nové trolejbusové depo
+    * den 4 až 6 nové autobusové nádraží s halou, do které se dá jít
+    * den 7 a 8 nová vozovna na louce u Baráček
+    * den 6 až 10 nová velká benzinka s odpočívadlem za tratí,
+      do té doby se tankuje z cisterny na dvoře továrny
+    * den 6 až 10 nová točna na Velkém kruháku
+    * bagry a jeřáby se hýbou, noviny o stavbách píšou každý den
+  1.7.0
+    * v DEN 5 se Kolejov otevře: výkopy zmizí a vyjedou tramvaje
+    * linky 1 a 2, čtyři vozy, osm zastávek s čekajícími lidmi
+    * dveře se otevírají, dá se nastoupit (20 Kč), projít a vystoupit
+    * hlášení zastávek, tramvaj zastaví před autem i člověkem
+    * vozovna má otevřená vrata a dá se jít dovnitř
+  1.6.0
+    * nové město KOLEJOV na okresní silnici mezi Baráčky a Bohumínem:
+      domy, hlavní a jižní ulice, náměstí. Střed a sever jsou
+      rozkopané, staví se tam tramvajová trať.
+    * tramvajová Vozovna Kolejov je zatím ZAVŘENÁ, za plotem a za
+      okny už ale stojí první dvě tramvaje
+    * severní trať je výhybkou spojená se zbytkem železnice.
+      Vlaky Os 7201 a Os 7203 teď staví i na Těsto hl. n.
+      a Těsto město (nová kolej 3).
+    * nové hlášení ve stanicích a článek v Těstských novinách
+    * hra je rychlejší hlavně na slabších telefonech. Když ani
+      grafika JEDNODUCHÁ nestačí, hra ještě sama ubere.
 
   1.5.0
     * vlaky ve stanicích otevírají dveře. Stačí vejít dovnitř,

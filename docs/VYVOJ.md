@@ -8,7 +8,7 @@ Místa: Vozovka, Továrna, Offroad, Trolejbusová čtvrť, vozovna s měnírnou,
 Trolejbus jede jen pod trolejí a při zapnutém proudu; v hale 3 mu jde vestavět bateriový pohon.
 
 Klávesnice (na PC): WASD a šipky, E akce, R demontovat, F sednout/vystoupit, X start, C kamera, mezerník ruční brzda, L světla, H klakson.
-Testy: `godot --headless --fixed-fps 60 --path . -s tools/test.gd -- 0` (části 0 až 3) a `tools/vozy.gd -- 4` (části 4 až 101).
+Testy: `godot --headless --fixed-fps 60 --path . -s tools/test.gd -- 0` (části 0 až 3) a `tools/vozy.gd -- 4` (části 4 až 127).
 
 Hlášení: vestavěná hlášení čte hlas Piper cs_CZ-jirka (CC0), gong a znělky dodal autor hry. Vlastní texty čte na telefonu stejný hlas přes zásuvný modul PiperHlas (sherpa-onnx 1.12.9, Apache 2.0; fonémy eSpeak NG, GPL 3), hotové nahrávky se ukládají do `user://hlas`. Hlas telefonu je jen záloha.
 Pozor při vlastním exportu: standardní šablona Godotu nemá v manifestu `<queries>` pro TTS, na Androidu 11+ pak vlastní hlášení nemusí mluvit. APK se staví ze šablony doplněné skriptem `tools/sablona_tts.py`. Hlas Piper přidává do šablony `tools/sablona_piper.py` (zdroj modulu je v `tools/piper_plugin`); při exportu s obyčejnou šablonou budou vlastní texty číst hlas telefonu.
@@ -18,6 +18,20 @@ Novinky 0.4.0: Lux Limousine, Lux 2000, autobus Century2000, výběr všech voz�
 Novinky 0.5.0 (`scripts/svet2.gd`, `scripts/mapa.gd`): větší mapa na západ, autobusová silnice přes offroad, zastávky s jízdními řády, linka 6, navigace šipkou, minimapa a velká mapa, vrakoviště s lisem a bazarem, peníze, nošení dílů a motory z jiných vozů, sklad, benzinka, derby v blátě se soupeři.
 
 Novinky 0.6.0 (`scripts/doprava.gd`): železnice kolem mapy, 5 nádraží, 4 vlaky podle jízdního řádu (každé nádraží jednou za hodinu, jízdenka 40 Kč), 2 přejezdy se závorami, srážky a vykolejení, herní čas (1 sekunda = 1 minuta) s dnem a nocí, doprava NPC (v menu zapnout/vypnout). Sloučené modely pro dopravu vyrábí `tools/npc.gd` do `models/npc/`.
+
+Novinky 1.13.0: den 14 se zavře stará továrna a do dne 21 na jejím místě vyroste Tovární náměstí s tržnicí a kavárnou; montáž je zatím v trolejbusovém depu. Den 30 až 37 se na jihu města staví nová továrna s linkami, roboty, kotelnou a vlečkou (`stavby.gd`, místa `namesti`, `nova_tovarna`, `vlecka`). Přestavěné hlavní nádraží má digitální displeje (`doprava.gd`, `_displej`), stará nádraží starší LED tabule.
+
+Novinky 1.12.0: linky 1 až 11 jezdí oběma směry podle jízdního řádu (`doprava.gd`, `LINKY_J`), časy jsou na zastávkách i v telefonu; den 10 nové Potraviny, den 12 až 14 nová silnice před hlavním nádražím, den 15 až 19 přestavba hlavního nádraží s podchodem, výtahy a digitálními tabulemi (`stavby.gd`, písmo `models/led.ttf`); linka 24 má jinou trasu pro kloubové vozy.
+
+Novinky 1.10.0: tři uložené hry (menu → ULOŽENÉ HRY): SAVE, načtení, nová hra, návrat na začátek dne a RESET. Soubory jsou `user://save.json`, `save_2.json`, `save_3.json` a k nim `*_rano.json` se začátkem dne.
+
+Novinky 1.9.0: v den 12 se bourá východní část továrny (hala 3), montáž trolejbusů se stěhuje do nového depa, v den 14 se otevře park s cestou k hlavnímu nádraží a zastávka Továrna se jmenuje Hlavní nádraží (klíč ve skriptech zůstává „Továrna“, název dává `stavby.nazev()`). Dny 17 až 27: postupné opravy zastávek (`OPR` v `stavby.gd`, modely `s_z_*`). Hlášení a vlastní zastávky jdou nastavit ve všech autobusech a trolejbusech.
+
+Novinky 1.8.0: velká přestavba (`stavby.gd`): stará vozovna, autobusové nádraží, benzinka a točna se podle herních dnů bourají a staví znovu, přibyla nová vozovna u Baráček. Modely fází jsou `models/s_*.glb`.
+
+Novinky 1.7.0: v den 5 se Kolejov otevře (`kolejov.gd`, `tramvaje.gd`): čtyři tramvaje na linkách 1 a 2, osm zastávek, otevírací dveře, nástup i výstup hráče a cestujících, otevřená vozovna.
+
+Novinky 1.6.0: město Kolejov (`kolejov.gd`): domy, průjezdné ulice, rozkopaná tramvajová třída s díly z kolejové stavebnice a zavřená vozovna; severní trať je výhybkami spojená s hlavní tratí. Os 7201 a Os 7203 jezdí Těsto město (nová kolej 3) – Těsto hl. n. – Derby – Horní Kamenice – Hradějčín sever a zpět přes Těsto sever (`_trat_sever` v `doprava.gd`). Rychlejší kreslení: `sluc.gd` spojuje kvádry do větších sítí.
 
 Novinky 1.5.0: vlaky ve stanicích otevírají dveře, nastupuje se chůzí a jízdenka 40 Kč se strhne sama. Ve vlacích sedí a chodí cestující, ve stanicích vystupují a nastupují (sedačky v `mista_vlak.gd`). Do dne 10 jsou všechny vlaky červené, v den 20 (den D) je nahradí nové soupravy TD: Blesk, Bručoun, Křeček a Cvrček s jídelním a lůžkovým vozem (`nater.gd`, `NOVE` v `doprava.gd`, sítě vyrábí `tools/vlaky_sit.gd`). V telefonu jsou Těstské noviny (`noviny.gd`). Nová grafika JEDNODUCHÁ pro slabé telefony; hra ji na slabém telefonu zapne sama hned při startu (`_poznej_telefon` v `main.gd`).
 

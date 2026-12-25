@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Rys Auto Factory"
-config/version="1.5.0"
+config/version="1.13.0"
 run/main_scene="res://start.tscn"
 boot_splash/bg_color=Color(0.05, 0.08, 0.13, 1)
 boot_splash/image="res://icon.png"

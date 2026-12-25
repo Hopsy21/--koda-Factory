@@ -34,7 +34,8 @@ const TEXTY = [
 	["Kdo mi zase {vzal|vzala} klíč třináctku? Přiznejte se, najdu si vás!", "", ""],
 	["Dneska v kabině pohoda. Klimatizace je okénko, ale jede to!", "kabina", ""],
 	["Baráčky. Oheň, buřty a žádný jízdní řád. Kdo dorazí večer?", "baracky", ""],
-	["Nová severní trať je hotová! Rovná jako pravítko. Už jste po ní jeli?", "trat", ""],
+	["Severní trať má novou výhybku! Z Těsta města jedu přes hlavní nádraží až do Hradějčína severu.", "trat", ""],
+	["Byli jste už v Kolejově? Samá jáma, samý bagr. Ale za plotem vozovny stojí oranžová tramvaj!", "", ""],
 	["T89 stojí v depu a tváří se, že za nic nemůže.", "t89", ""],
 	["Jedna paní se mě zeptala, jestli trolejbus jezdí na benzín. {Řekl|Řekla} jsem, že na trpělivost.", "", ""],
 	["Čekám na nádraží na přípoj. Regionova zase voní naftou.", "nadrazi", ""],
@@ -144,6 +145,8 @@ func cvak():
 	var n = 1
 	for f in fotky:
 		n = maxi(n, int(f.substr(1)) + 1)
+	while FileAccess.file_exists("user://fotky/m%d.jpg" % n):      # muze patrit jine ulozene hre
+		n += 1
 	if im != null:
 		im.save_jpg("user://fotky/m%d.jpg" % n, 0.86)
 		tex["m%d" % n] = ImageTexture.create_from_image(im)

@@ -22,6 +22,8 @@ func priprav(hra, v):
 		L.append([p, 9.0, s])
 	for o in H.osada.osy:
 		L.append([PackedVector2Array(o), 9.0, s])
+	for c in [H.osada.Kolejov.SEVER, H.osada.Kolejov.STRED]:      # rozkopane ulice
+		L.append([PackedVector2Array(H.osada._obl(c)), 9.0, Color(0.62, 0.42, 0.24)])
 	for k in H.osada.okruhy():
 		var p = PackedVector2Array(H._okruh(0.0, 2.0, k))
 		p.append(p[0])
@@ -35,7 +37,7 @@ func _process(delta):
 	if not is_visible_in_tree():
 		return
 	t += delta
-	if t > 0.08 or velka:
+	if t > (0.25 if H.easy else 0.08) or velka:
 		t = 0.0
 		queue_redraw()
 
@@ -73,9 +75,12 @@ func _draw():
 	ko.append(ko[0])
 	draw_polyline(ko, Color(0.08, 0.08, 0.1), 5.0 if velka else 3.5)
 	draw_polyline(ko, Color(0.85, 0.85, 0.85), 1.5)
-	var sv = PackedVector2Array([bod(Vector2(W.SEVER[0][1] + 70.0, W.SZ)), bod(Vector2(W.SEVER[3][1] - 70.0, W.SZ))])
-	draw_polyline(sv, Color(0.08, 0.08, 0.1), 5.0 if velka else 3.5)
-	draw_polyline(sv, Color(0.85, 0.85, 0.85), 1.5)
+	for R in [W.K[3]["A"], W.K[3]["Z"]]:
+		var sv = PackedVector2Array()
+		for i in range(0, R.size(), 12):
+			sv.append(bod(R[i]))
+		draw_polyline(sv, Color(0.08, 0.08, 0.1), 5.0 if velka else 3.5)
+		draw_polyline(sv, Color(0.85, 0.85, 0.85), 1.5)
 	for v in W.vlaky:
 		var bv = {"r": Color(0.2, 0.75, 1.0), "os": Color(1, 0.9, 0.15), "tur": Color(1, 0.35, 0.35), "sys": Color(1, 0.2, 0.75), "rs": Color(0.2, 0.75, 1.0), "oss": Color(1, 0.9, 0.15)}[v["typ"]]
 		for q in [v["pul"] * 0.5, -v["pul"] * 0.5]:
@@ -98,6 +103,20 @@ func _draw():
 		draw_circle(k, r * 1.25, Color(1, 0.75, 0.1))
 		for s in [-1.0, 1.0]:
 			draw_line(k + Vector2(-r, -r * s) * 0.7, k + Vector2(r, r * s) * 0.7, Color(0.8, 0.05, 0.05), 4.0 if velka else 2.5)
+	var tm = H.osada.kolejov.tram
+	if tm.jezdi:                 # koleje, zastavky a tramvaje v Kolejove
+		for c in H.osada.kolejov.ulice.slice(2):
+			draw_polyline(PackedVector2Array(Array(c).map(bod)), Color(0.62, 0.64, 0.66), maxf(3.0, 9.0 * zv))
+		for l in [0, 1]:
+			var b = PackedVector2Array()
+			for i in range(0, tm.P[l].size() + 8, 8):
+				b.append(bod(tm.P[l][i % tm.P[l].size()]))
+			draw_polyline(b, Color(0.95, 0.5, 0.1), 3.0 if velka else 2.0)
+		for z in tm.zast:
+			draw_circle(bod(Vector2(z["p"].x, z["p"].z)), 6.0 if velka else 3.0, Color(1, 1, 1))
+			draw_circle(bod(Vector2(z["p"].x, z["p"].z)), 4.0 if velka else 2.0, Color(0.9, 0.4, 0.05))
+		for q in tm.tr:
+			draw_circle(bod(tm.bod(q["l"], q["s"])), 9.0 if velka else 5.0, Color(1, 0.55, 0.1))
 	for z in H.zastavky + W.stanice:
 		var b = bod(Vector2(z["p"].x, z["p"].z))
 		var i = H.mesto.cile.find(z["jm"])
@@ -108,10 +127,10 @@ func _draw():
 		if velka:
 			if i >= 0:
 				draw_string(F, b + Vector2(-5, 6), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.BLACK)
-			draw_string_outline(F, b + Vector2(14, 6), z["jm"], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.8))
-			draw_string(F, b + Vector2(14, 6), z["jm"], HORIZONTAL_ALIGNMENT_LEFT, -1, 19)
+			draw_string_outline(F, b + Vector2(14, 6), H.stavby.nazev(z["jm"]) if z.has("ceka") else z["jm"], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.8))
+			draw_string(F, b + Vector2(14, 6), H.stavby.nazev(z["jm"]) if z.has("ceka") else z["jm"], HORIZONTAL_ALIGNMENT_LEFT, -1, 19)
 	if velka:
-		for q in [["TOVÁRNA", Vector2(-20, 0)], ["VOZOVNA", Vector2(42, 5)], ["PARKOVIŠTĚ", Vector2(38, -36)], ["STARÉ MĚSTO", Vector2(-30, 180)], ["AUTOBUSOVÉ NÁDRAŽÍ", Vector2(-170, 118)], ["BARÁČKY", Vector2(48, 282)], ["CIZÍ VOZOVNA", Vector2(-1290, 5)], ["HORNÍ KAMENICE", Vector2(-700, 30)], ["DOLNÍ BOHUMÍN", Vector2(-480, 480)], ["ZA TRATÍ", Vector2(50, 470)], ["DOMOV", Vector2(-1610, 290)], ["HRADĚJČÍN", Vector2(-1450, 240)], ["DÁLNICE", Vector2(-800, 216)], ["KAMENICE", Vector2(-560, 170)], ["BOHUMÍN", Vector2(-560, 340)], ["OBCHOD", Vector2(76, 82)], ["OFFROAD", Vector2(-160, -45)], ["VRAKOVIŠTĚ", Vector2(-302, 70)], ["DERBY", Vector2(-314, -25)], ["BENZINKA", Vector2(-214, 78)], ["ODPOČÍVADLO", Vector2(-204, 34)]]:
+		for q in H.stavby.popisky([["TOVÁRNA", Vector2(-20, 0)], ["VOZOVNA", Vector2(42, 5)], ["PARKOVIŠTĚ", Vector2(38, -36)], ["STARÉ MĚSTO", Vector2(-30, 180)], ["KOLEJOV" if H.osada.kolejov.hotovo else "KOLEJOV (staví se)", Vector2(-425, 362)], ["TRAMVAJOVÉ DEPO", Vector2(-462, 290)], ["AUTOBUSOVÉ NÁDRAŽÍ", Vector2(-170, 118)], ["BARÁČKY", Vector2(48, 282)], ["CIZÍ VOZOVNA", Vector2(-1290, 5)], ["HORNÍ KAMENICE", Vector2(-700, 30)], ["DOLNÍ BOHUMÍN", Vector2(-480, 480)], ["ZA TRATÍ", Vector2(50, 470)], ["DOMOV", Vector2(-1610, 290)], ["HRADĚJČÍN", Vector2(-1450, 240)], ["DÁLNICE", Vector2(-800, 216)], ["KAMENICE", Vector2(-560, 170)], ["BOHUMÍN", Vector2(-560, 340)], ["OBCHOD", Vector2(76, 82)], ["OFFROAD", Vector2(-160, -45)], ["VRAKOVIŠTĚ", Vector2(-302, 70)], ["DERBY", Vector2(-314, -25)], ["BENZINKA", Vector2(-214, 78)], ["ODPOČÍVADLO", Vector2(-204, 34)]]):
 			draw_string_outline(F, bod(q[1]), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 6, Color(0, 0, 0, 0.8))
 			draw_string(F, bod(q[1]), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1, 0.88, 0.5))
 	for m in H.vozy:

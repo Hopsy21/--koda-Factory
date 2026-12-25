@@ -285,6 +285,16 @@ func priprav(typ_, hra):
 	bat_pohon = T.has("parcial")
 	zkr = 0.635 if typ in ["t30", "c10"] else 0.0
 	mdl = load("res://models/" + typ + ".glb").instantiate()
+	var c2 = mdl.find_child("Clanek2", true, false)
+	if c2 != null:               # kloubove trolejbusy maji sberace vzadu, na druhem clanku (jako T89)
+		for q in [["Sberace", Vector3(-1.9, 2.76, 0)], ["Tyc_L", Vector3(-1.9, 2.99, -0.3)], ["Tyc_P", Vector3(-1.9, 2.99, 0.3)]]:
+			var n = mdl.find_child(q[0], true, false)
+			if n != null and n.get_parent() != c2:
+				n.owner = null
+				n.get_parent().remove_child(n)
+				c2.add_child(n)
+				n.owner = mdl
+				n.position = q[1]
 	mdl.transform = Transform3D(MDL, Vector3.ZERO)
 	add_child(mdl)
 	for b in T["box"]:
@@ -542,7 +552,7 @@ func _salon(x0, x1, dv, prvni, vpredu, vzadu):
 
 # ------------------------------------------------------------ LINKA: cedule za okny (Zaks 1.0) a LED panely (Zaks 2.0)
 const LINKY = [["1", "TOVÁRNA"], ["2", "TROLEJBUSOVÁ ČTVRŤ"], ["3", "SÍDLIŠTĚ"], ["4", "NÁVES"], ["5", "NÁDRAŽÍ"], ["6", "VRAKOVIŠTĚ"], ["7", "JIŽNÍ TOČNA"], ["24", "BENZINKA"], ["8", "STARÉ MĚSTO"], ["A1", "VOZOVNA"], ["9", "BARÁČKY"], ["10", "BARÁČKY"], ["11", "BOHUMÍN"], ["NB", "HRADĚJČÍN"], ["", "MANIPULAČNÍ JÍZDA"]]
-const CESTY = ["NÁVES, SÍDLIŠTĚ", "TOVÁRNU, ČINŽÁKY", "NÁDRAŽÍ, NÁVES", "SÍDLIŠTĚ", "SÍDLIŠTĚ, NÁVES", "OFFROAD, DERBY", "NOVÉ SÍDLIŠTĚ, NÁMĚSTÍ", "TOVÁRNU, OFFROAD", "SÍDLIŠTĚ, NÁVES", "DÁLNICI, NÁDRAŽÍ", "NÁVES, STARÉ MĚSTO", "SÍDLIŠTĚ, STARÉ MĚSTO", "STARÉ MĚSTO, BARÁČKY", "NÁHRADNÍ DOPRAVA", "NENASTUPUJTE"]
+const CESTY = ["NÁVES, SÍDLIŠTĚ", "TOVÁRNU, ČINŽÁKY", "NÁDRAŽÍ, NÁVES", "SÍDLIŠTĚ", "SÍDLIŠTĚ, NÁVES", "OFFROAD, DERBY", "NOVÉ SÍDLIŠTĚ, NÁMĚSTÍ", "TOVÁRNU, OFFROAD", "SÍDLIŠTĚ, NÁVES", "DÁLNICI, NÁDRAŽÍ", "STARÉ MĚSTO", "SÍDLIŠTĚ, STARÉ MĚSTO", "STARÉ MĚSTO, BARÁČKY", "NÁHRADNÍ DOPRAVA", "NENASTUPUJTE"]
 # zastavky linek popořadě (index jako v LINKY); posledni je konecna
 const TRASY_L = [
 	["Nádraží", "Náves", "Sídliště", "Továrna"],
@@ -550,29 +560,68 @@ const TRASY_L = [
 	["Nádraží", "Náves", "Sídliště"],
 	["Továrna", "Sídliště", "Náves"],
 	["Trolejbusová čtvrť", "Činžáky", "Sídliště", "Náves", "Nádraží"],
-	["Továrna", "Nádraží", "Offroad", "Derby aréna", "Vrakoviště"],
+	["Továrna", "Nádraží", "Vrakoviště"],
 	["Továrna", "Činžáky", "Trolejbusová čtvrť", "Nové sídliště", "Náměstí", "Jižní točna"],
-	["Velký kruhák", "Květinová", "Jižní točna", "Náměstí", "Nové sídliště", "Trolejbusová čtvrť", "Činžáky", "Továrna", "Vozovna", "U Komína", "Nádraží", "U Lomu", "Offroad", "Derby aréna", "Vrakoviště", "Benzinka"],
-	["Trolejbusová čtvrť", "Činžáky", "Továrna", "Sídliště", "Náves", "Staré Město"],
+	["Velký kruhák", "Květinová", "Jižní točna", "Náměstí", "Nové sídliště", "Trolejbusová čtvrť", "Činžáky", "Továrna", "Vozovna", "U Komína", "Nádraží", "Benzinka"],
+	["Trolejbusová čtvrť", "Činžáky", "Sídliště", "Náves", "Staré Město"],
 	["Hradějčín, náměstí", "Hradějčín, sídliště", "Hradějčín, nádraží", "Nádraží", "Vozovna"],
-	["Nádraží", "Náves", "Staré Město", "Baráčky"],
-	["Trolejbusová čtvrť", "Činžáky", "Továrna", "Sídliště", "Staré Město", "Baráčky"],
-	["Nádraží", "Náves", "Staré Město", "Baráčky", "Bohumín, náves"],
+	["Nádraží", "Staré Město", "Baráčky"],
+	["Trolejbusová čtvrť", "Činžáky", "Sídliště", "Náves", "Staré Město", "Baráčky"],
+	["Nádraží", "Staré Město", "Baráčky", "Bohumín, náves"],
 	["Nádraží", "Kamenice, nádraží", "Hradějčín, nádraží"],
 	[]]
+# u Nadrazi se autobus neotoci: tyhle linky jedou zpatky druhou pulkou okruhu, takze maji jine zastavky
+const TRASY_ZP = {
+	5: ["Vrakoviště", "Derby aréna", "Offroad", "Nádraží", "Sídliště", "Továrna"],
+	7: ["Benzinka", "Vrakoviště", "Derby aréna", "Offroad", "U Lomu", "Nádraží", "Náves", "Sídliště", "Činžáky", "Trolejbusová čtvrť", "Nové sídliště", "Náměstí", "Jižní točna", "Květinová", "Velký kruhák"]}
+# o vikendu se od Vozovny vraci kolem cele Navsi, take bez otaceni
+const ZP_VIK = ["Vozovna", "U Komína", "Nádraží", "Náves", "Sídliště", "Činžáky", "Trolejbusová čtvrť", "Nové sídliště", "Náměstí", "Jižní točna", "Květinová", "Velký kruhák"]
 var linka = 1
 var padla = false            # noc: ridic nema smenu, tabule jsou zhasnute
 var zpatky = false           # linka jede z konecne nazpet
 
-static func zast_l(i, vikend):
+static var u_nadrazi = false   # od dne 14 jezdi linka 24 po nove silnici pred hlavnim nadrazim
+static var u_parku = false     # od dne 14 je Tovarna (Hlavni nadrazi) az za Vozovnou
+const MESTO24 = ["Trolejbusová čtvrť", "Nové sídliště", "Náměstí", "Jižní točna", "Květinová", "Velký kruhák"]
+const ZAPAD24 = ["Benzinka", "Vrakoviště", "Derby aréna", "Offroad", "U Lomu"]
+static func zast_l(i, vikend, zp = false, kl = false):
+	if LINKY[i][0] == "24" and (u_nadrazi or zp and not vikend and not kl):
+		var R = MESTO24.duplicate()
+		if not u_nadrazi:            # normalni vuz se u Lomu vytoci na U Komína
+			return ZAPAD24 + ["U Komína", "Vozovna", "Továrna", "Činžáky"] + R
+		if zp and vikend:
+			return ["Vozovna", "Činžáky"] + R
+		if zp:                       # kloubovy vuz se tam nevytoci, jede kolem Navsi
+			return ZAPAD24 + (["Nádraží", "Náves", "Sídliště", "Vozovna", "Továrna", "U Komína"] if kl else []) + ["Hlavní nádraží"] + R
+		R.reverse()
+		return R + ["Hlavní nádraží"] + (["U Komína", "Továrna", "Vozovna"] if vikend else ["Nádraží", "Benzinka"])
 	# linka 24 jezdi v pracovni dny az k benzince, o vikendu konci u Vozovny
 	var L = TRASY_L[i]
 	if vikend and LINKY[i][0] == "24":
-		return L.slice(0, L.find("Vozovna") + 1)
+		L = ZP_VIK.duplicate() if zp else L.slice(0, L.find("Vozovna") + 1)
+		if zp and u_parku:
+			L[0] = "Továrna"
+		zp = false
+	elif zp and TRASY_ZP.has(i):
+		L = TRASY_ZP[i]
+		zp = false
+	L = L.duplicate()
+	if zp:
+		L.reverse()
+	var a = L.find("Továrna")
+	var b = L.find("Vozovna")
+	if u_parku and a >= 0 and b >= 0 and absi(a - b) == 1:
+		L[a] = "Vozovna"
+		L[b] = "Továrna"
 	return L
 
-func zast_ted():
-	return H.uzav.uprav(zast_l(linka, H.vlaky.vikend()))
+func zast_ted(zp = false):
+	return H.uzav.uprav(zast_l(linka, H.vlaky.vikend(), zp, T.has("kloub")))
+
+func _cesty():
+	if u_nadrazi and LINKY[linka][0] == "24":
+		return "NOVÉ SÍDLIŠTĚ, HLAVNÍ NÁDRAŽÍ"
+	return "ČINŽÁKY, TOVÁRNU" if _vik24() else CESTY[linka]
 
 func _vik24():
 	return LINKY[linka][0] == "24" and H.vlaky.vikend()
@@ -585,10 +634,7 @@ func zastavky_linky():
 		return H.trasa_l().map(func(x): return x["n"])
 	if led["vlastni"]:
 		return []
-	var L = zast_ted().duplicate()
-	if zpatky:
-		L.reverse()
-	return L
+	return zast_ted(zpatky)
 
 func otoc_linku():
 	zpatky = not zpatky
@@ -644,7 +690,7 @@ func _popis_radu(x):
 			continue
 		var y = h * 0.5 - 0.16 - r * (i - 0.5)
 		var ted = P != "" and (P == L[i - 1] or P.begins_with(L[i - 1] + " ("))
-		l.text = ("► " if ted else "•  ") + L[i - 1]
+		l.text = ("► " if ted else "•  ") + H.stavby.nazev(L[i - 1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.pixel_size = minf(r * 0.8 / 64.0, w * 0.92 / ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
 		l.position = Vector3(-w * 0.46, y, l.position.z)
@@ -753,7 +799,7 @@ func _tabule():
 const LED_BARVY = [Color(1.0, 0.7, 0.16), Color(1.0, 0.22, 0.12), Color(0.3, 1.0, 0.35), Color(0.4, 0.75, 1.0), Color(1.0, 1.0, 0.95), Color(1.0, 0.4, 0.9)]
 const LED_JMENA = ["ORANŽOVÁ", "ČERVENÁ", "ZELENÁ", "MODRÁ", "BÍLÁ", "RŮŽOVÁ"]
 const LED_EFEKTY = ["DVA ŘÁDKY", "BĚŽÍCÍ PŘES", "JEN CÍL", "BLIKÁ"]
-var led = {"vlastni": false, "cislo": "7", "text": "", "text2": "", "barva": 0, "efekt": 0, "hlas": true}
+var led = {"vlastni": false, "cislo": "7", "text": "", "text2": "", "barva": 0, "efekt": 0, "hlas": true, "rozhlas": false}
 
 func dalsi_linka():
 	linka = (linka + 1) % LINKY.size()
@@ -772,17 +818,17 @@ func smer():
 	if led_stav == 1:
 		return "MANIPULAČNÍ JÍZDA"
 	if zpatky and not led["vlastni"] and not TRASY_L[linka].is_empty():
-		return TRASY_L[linka][0].to_upper()
-	return led["text"] if led["vlastni"] else ("VOZOVNA" if _vik24() else LINKY[linka][1])
+		return H.stavby.nazev(TRASY_L[linka][0].to_upper())
+	return led["text"] if led["vlastni"] else H.stavby.nazev(("TOVÁRNA" if u_parku and not u_nadrazi else "VOZOVNA") if _vik24() else LINKY[linka][1])
 
 func druhy_text():
 	if led_stav == 1:
 		return "NENASTUPUJTE"
 	if zpatky and not led["vlastni"]:
-		var C = Array(("ČINŽÁKY, TOVÁRNU" if _vik24() else CESTY[linka]).split(", "))
+		var C = Array((_cesty()).split(", "))
 		C.reverse()
-		return ", ".join(C)
-	return led["text2"] if led["vlastni"] else ("ČINŽÁKY, TOVÁRNU" if _vik24() else CESTY[linka])
+		return H.stavby.nazev(", ".join(C))
+	return led["text2"] if led["vlastni"] else H.stavby.nazev(_cesty())
 
 func pres():
 	var s = druhy_text()
@@ -2129,6 +2175,7 @@ func nacti(s):
 	if q is Dictionary:
 		led["vlastni"] = bool(q.get("vlastni", false))
 		led["hlas"] = bool(q.get("hlas", true))
+		led["rozhlas"] = bool(q.get("rozhlas", false))
 		for k in ["cislo", "text", "text2"]:
 			led[k] = str(q.get(k, led[k])).substr(0, 40)
 		led["barva"] = clampi(int(q.get("barva", 0)), 0, LED_BARVY.size() - 1)

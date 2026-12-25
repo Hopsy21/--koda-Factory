@@ -20,7 +20,7 @@ func _ready():
 func radky():
 	if zac < 0.0 or zac < H.vlaky.cas + 5.0:
 		zac = ceil((H.vlaky.cas + 15.0) / 15.0) * 15.0
-	var L = ["LINKA:  %s  →  %s" % [H.vlaky.Vozidlo.LINKY[i_l][0], _zast()[-1]], "KDY VYJEDU:  " + H.vlaky.cas_text(zac), "KOLIK JÍZD:  %d" % kol, "PŘESTÁVKA NA KONEČNÉ:  %d min" % pauza, "JAK POJEDU:  " + JAK[jak], "POSLAT ŠÉFOVI" if ceka <= 0.0 else "Šéf to právě čte…"]
+	var L = ["LINKA:  %s  →  %s" % [H.vlaky.Vozidlo.LINKY[i_l][0], H.stavby.nazev(_zast()[-1])], "KDY VYJEDU:  " + H.vlaky.cas_text(zac), "KOLIK JÍZD:  %d" % kol, "PŘESTÁVKA NA KONEČNÉ:  %d min" % pauza, "JAK POJEDU:  " + JAK[jak], "POSLAT ŠÉFOVI" if ceka <= 0.0 else "Šéf to právě čte…"]
 	if rad != null:
 		L += ["OTEVŘÍT PDF:  linka %s" % rad["l"], "ZRUŠIT DOMLUVENOU JÍZDU"]
 	return L
@@ -92,9 +92,7 @@ func sestav():
 	var ry = RYCH[jak] * (0.85 if H.sez != null and H.sez.ted == 3 else 1.0)
 	var T = []
 	for k in range(kol):
-		var S = L.duplicate()
-		if k % 2 == 1:
-			S.reverse()
+		var S = L if k % 2 == 0 else H.uzav.uprav(V.zast_l(i_l, H.vlaky.vikend(), true, H.vozy.has("trolejbus") and H.vozidlo_kloub(H.vozy["trolejbus"].typ)), H.vlaky.den)
 		var J = []
 		for i in range(S.size()):
 			if i > 0:

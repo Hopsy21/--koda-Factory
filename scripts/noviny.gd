@@ -45,6 +45,44 @@ const Z_MESTA = [
 	["DOPRAVA", "Revizor pochválil celý autobus", "", "Všech čtyřicet lidí mělo lístek.", "Na lince 24 se stalo něco nevídaného. Revizor zkontroloval všechny cestující a každý měl platný lístek.\n\n„Nevěděl jsem, co mám dělat, tak jsem jim zatleskal,“ popsal."],
 	["DOPRAVA", "Pozor na závory, připomíná policie", "nadrazi", "Kdo spěchá na přejezdu, ten nakonec čeká nejdéle.", "Srážka s vlakem může zastavit celou trať. Vlak nemůže uhnout a brzdí stovky metrů.\n\nPolicie radí jednoduchou věc: když závory klesají, zastav a dej si bonbon."],
 	["DOPRAVA", "Severní trať je oblíbená u fotografů", "trat", "Rovná kolej, hory v pozadí a žádné sloupy v záběru.", "O víkendu stálo u trati dvacet lidí s foťáky. Strojvedoucí jim zahoukal a oni mu zamávali.\n\nKdo chce také fotit, ať zůstane za plotem."]]
+const KOLEJOV = ["DOPRAVA", "V Kolejově se staví tramvaje", "", "Nové město na okresní silnici je rozkopané. Vozovna zatím nepustí nikoho dovnitř.", "Mezi Baráčky a Bohumínem vyrostlo nové město Kolejov. Domy stojí, okresní silnice je průjezdná a jižní ulice taky, ale střed města je jedna velká jáma: pokládají se první panely s tramvajovými kolejemi.\n\nVozovna Kolejov už má tři vrata, dvě tramvaje a jeden velký zámek. Otevře se, až bude po čem jezdit. Do té doby prosíme řidiče, aby nejezdili za zábrany. Slavnostní otevření je naplánované na den 5."]
+const KOLEJOV2 = ["DOPRAVA", "Kolejov je otevřený, tramvaje jezdí!", "", "Linky 1 a 2 vozí cestující, vozovna otevřela vrata.", "Bagry odjely a výkopy zmizely. V Kolejově dnes vyjely první tramvaje. Linka 1 jezdí kolem náměstí přes Pekárnu, linka 2 okolo sídliště a vozovny. Každá má čtyři zastávky a jízdenka stojí 20 korun.\n\nVozovna Kolejov má vrata dokořán a kdo chce, může se jít podívat dovnitř. Řidiči, pozor: tramvaj má přednost a brzdí pomalu."]
+const SPOJKA = ["ŽELEZNICE", "Severní trať má výhybku do města", "trat", "Vlaky Os 7201 a Os 7203 nově staví na hlavním nádraží i v Těstě městě.", "Konec přestupování pěšky! Severní trať je novou spojkou připojená ke zbytku kolejí. RegioPanter i Regionova vyjíždějí z nové koleje 3 ve stanici Těsto město, zastaví na hlavním nádraží a pokračují přes Derby a Horní Kamenici do stanice Hradějčín sever.\n\nZpátky jedou přes Těsto sever novým obloukem rovnou do Těsta města. Rychlíky kvůli tomu čekají déle v Bohumíně, aby na hlavním nádraží uvolnily kolej."]
+const STAVBY = {
+	2: ["Zítra začne velká přestavba", "Vozovna, nádraží, benzinka i točna dostanou novou podobu.", "Dopravní podnik zveřejnil plán. Den 3: bourá se stará trolejbusová vozovna u továrny. Den 4: autobusové nádraží. Den 6: benzinka, odpočívadlo a točna na Velkém kruháku. Den 7: na louce u Baráček vyroste nová vozovna.\n\nDo dne 12 má být všechno hotové."],
+	3: ["Stará vozovna jde k zemi", "Žlutou halu u továrny dnes začal bourat bagr.", "Hala už nestačila. Za dva dny po ní zbude prázdná plocha a ve dne 11 se na ní začne stavět nové depo.\n\nVypínač proudu se přestěhoval do šedé skříně mezi továrnou a stavbou.\n\nZastávka Vozovna je po dobu bourání dočasná: označník, lavička a dva kužely. Autobusy tu staví jako dřív."],
+	4: ["Autobusové nádraží je zavřené", "Zmizí stará hala i dva paneláky vedle ní.", "Obyvatelé obou domů dostali nové byty na Novém sídlišti. Na ulici je místo zastávky Nádraží dočasný označník, linky tu staví dál. Autobusy z nádraží zatím parkují jinde.\n\nPozítří má být hotovo."],
+	5: ["Nádraží roste před očima", "Ráno základy, v poledne už stojí zdi.", "Dělníci se střídají na směny. Zítra ráno se otevře nová hala s bistrem, čekárnou a osmi stáními pod střechou."],
+	6: ["Nové autobusové nádraží je otevřené!", "Osm stání, prosklená hala a bistro.", "Vjíždí se od jihu, vyjíždí rovnou do ulice. Autobusy 9, 10 a 11 se vrátily a zastávka Nádraží na ulici má nový přístřešek.\n\nDnes se ale zavřela benzinka i s odpočívadlem a kope se na Velkém kruháku. Palivo je zatím z cisterny na dvoře továrny a linka 24 jezdí kruhákem dál. Zastávky Benzinka a Velký kruhák jsou do dne 10 dočasné."],
+	7: ["U Baráček se staví nová vozovna", "Na louce jezdí bagry a stojí jeřáb.", "Nová trolejbusová vozovna bude mít kryté stání pro dvanáct vozů, myčku, dílnu a vrátnici se závorami. Příjezd vede mezi chalupami přímo z ulice.\n\nOtevřít se má už zítra."],
+	8: ["Nová vozovna otevřela závory", "Dvanáct krytých stání, myčka a dílna.", "Podívat se může každý, závory jsou nahoře. Najdeš ji v menu mezi místy.\n\nStará benzinka mezitím zmizela. Nová se staví za tratí u okresní silnice, protože na starém místě by se nevešla."],
+	9: ["Benzinka už má střechu", "Zítra se otevře i nová točna.", "Na nové benzince stojí první stojany. Točna na Velkém kruháku má nový chodník a krytá stání."],
+	10: ["Nová benzinka a nová točna", "Dvanáct stojanů, hřiště a hodiny uprostřed kruháku.", "Benzinka stojí za tratí u okresní silnice. Má velkou střechu, obchod, stání pro autobusy a odpočívadlo s houpačkami.\n\nVelký kruhák dostal nové pruhy, záhony, hodiny a budovu pro řidiče. Dočasné zastávky zmizely a místo nich stojí nové."],
+	11: ["U továrny se staví nové depo", "Na místě staré vozovny dnes vznikají základy.", "Odpoledne už mají stát zdi. Depo bude mít troje vrata, montážní jámy a zvedáky."],
+	12: ["Depo je hotové, bourá se kus továrny", "Trolejbusy se od dneška staví v novém depu.", "Depo má troje vrata, dvě jámy a trolej až dovnitř. Zastávka Vozovna má nový přístřešek.\n\nMontáž trolejbusů se ráno přestěhovala do prostředních vrat. Hala číslo 3 je prázdná a dva bagry ji hned začaly bourat. Zbylé dvě haly vyrábějí dál. Místo té třetí bude park."],
+	13: ["Kus továrny zmizel, zbytek ho bude následovat", "Po hale trolejbusů zbyla plocha.", "Suť odvezly náklaďáky. Zítra se zavře i zbytek staré továrny a město na jejím místě postaví velké náměstí s kašnou a parkem.\n\nAuta, autobusy i trolejbusy se budou zatím stavět v novém depu."],
+	14: ["Stará továrna dnes zavřela", "Na jejím místě bude náměstí.", "Bagry se pustily do hal hned ráno. Starý komín zůstane stát jako památka. Zastávka se od dneška jmenuje Park.\n\nMontáž všech vozů se přestěhovala do trolejbusového depa. Nová továrna vyroste za Baráčky."],
+	15: ["Z hal staré továrny zbyly jen zdi", "Zítra začne vyklízení plochy.", "Tři bagry nakládají cihly a ocel. Část cihel se použije znovu na stavbu tržnice.\n\nKolem staveniště se dá projít po jižním chodníku."],
+	16: ["Na náměstí se kopou základy", "Kašna bude mít průměr patnáct metrů.", "Plocha po továrně je vyklizená a komín dostal lešení. Dělníci ho opraví až nahoru.\n\nZítra navíc začnou opravy zastávek v celém městě, každé ráno dvě."]}
+# dalsi stavby, ktere bezi soucasne; clanek o nich je v tomtez vydani
+const STAVBY3 = {
+	18: ["Tržnice už má střechu", "Na náměstí se staví tržnice, kavárna i pódium.", "Jeřáb zvedá zubatou střechu, která připomíná starou továrnu. První část dlažby kolem kašny je hotová."],
+	30: ["Začíná stavba nové továrny", "Na jihu Těsta, hned u trati.", "U silnice ke spodní točně jezdí bagry a betonují se základy. Do otevření se vozy dál montují v trolejbusovém depu.\n\nHotovo má být v den 37."],
+	33: ["Nová továrna roste do výšky", "Jeřáby staví ocelovou kostru haly.", "Vedle haly stojí nové komíny kotelny. K trati se zároveň pokládá vlečka, po které budou odjíždět hotová auta."],
+	35: ["Továrna má střechu, montují se linky", "Uvnitř přibývají roboti a dopravní pásy.", "Kocour i Rys budou mít vlastní linku. Své stání dostanou i autobusy, trolejbusy a tramvaje."],
+	37: ["Nová továrna je otevřená!", "Výroba se dnes stěhuje z depa.", "Balonky, páska a hned první směna. Vjíždí se ze silnice ke spodní točně, trolej vede až do haly.\n\nMalá budova ze staré továrny teď slouží jako ředitelství."],
+	21: ["Tovární náměstí je otevřené!", "Kašna, tržnice, kavárna a pódium.", "Od hlavního nádraží se dá dojít rovnou k zastávkám Park a U Komína. U stánků se prodává ovoce a pečivo, kavárna má stolky venku.\n\nStarý komín stojí na svém místě, jen už nekouří."]}
+const STAVBY2 = {
+	10: ["Potraviny se dnes přes den přestavují", "Ráno bagr, večer rohlíky.", "Starý obchod u Sídliště jde ráno k zemi a ještě dnes večer v 18:00 má na stejném místě otevřít nový. Bude větší, světlejší a s posuvnými dveřmi.\n\nDo večera je zavřeno. Zastávka Sídliště funguje normálně."],
+	11: ["Nové Potraviny mají za sebou první večer", "Fronta sahala až k zastávce.", "„Měli jsme otevřeno pár hodin a došly rohlíky,“ říká prodavačka. Dnes už je zboží dost pro všechny."],
+	12: ["Před hlavním nádražím se kope silnice", "Hotovo má být už pozítří.", "Od U Komína povede nová silnice kolem hlavního nádraží až do Trolejbusové čtvrti. Bagry dnes odkryly celou trasu.\n\nK vlakům se dá projít provizorním přechodem přes výkop."],
+	13: ["Silnice k nádraží už má podklad", "Válec jezdí tam a zpátky od rána.", "Na štěrk se pokládají první vrstvy asfaltu a osazují se obrubníky. K nádraží se pořád chodí provizorním přechodem.\n\nZítra tudy projede první trolejbus."],
+	14: ["Linky 24 a 90 staví přímo před nádražím", "Nová silnice je otevřená.", "Zastávka se jmenuje Hlavní nádraží, má dva přístřešky, přechod a hodiny. Linka 24 tudy jezdí mezi Trolejbusovou čtvrtí a U Komína. Dlouhé kloubové vozy jedou od Lomu ještě kolem Návsi, protože se na křižovatce nevytočí.\n\nLinka 90 odsud nově vyjíždí a také tu končí."],
+	15: ["Hlavní nádraží se bourá", "Vlaky jezdí dál, kolej 2 je bez nástupu.", "Dělníci začali budovou a druhým nástupištěm. Čtyři dny tu bude staveniště, ve dne 19 má být otevřeno.\n\nNastupuje se jen na kolej 1. Vlaky na koleji 2 v nádraží dveře neotevřou, nejbližší výstup je Těsto město. U silnice stojí výluková stanice."],
+	16: ["Pod kolejemi vzniká podchod", "Konec chození přes trať.", "Bagr hloubí jámu tři a půl metru hlubokou. Povedou z ní schody i výtahy na obě nástupiště a do nové haly.\n\nKolej 2 je i dnes bez nástupu."],
+	17: ["Nové nástupiště vozí první lidi", "Výluka se přesunula na kolej 1.", "Nástupiště 2 je hotové a nastupuje se na něm. Nová hala už má ocelovou kostru a zdi.\n\nVlaky na koleji 1 teď dveře neotevřou, dělá se u ní nástupiště a severní východ."],
+	18: ["Zítra se otevře nové hlavní nádraží", "Jeřáb zvedl poslední díly střechy.", "Uvnitř se dodělává hala s jízdenkami, čekárnou a bistrem. Elektrikáři zapojují tabule odjezdů a příjezdů.\n\nDnes naposledy platí výluka na koleji 1."],
+	19: ["Nové hlavní nádraží je otevřené!", "Hala, podchod, výtahy a velké tabule.", "Z haly se jde podchodem na obě nástupiště a severním východem ven za trať. Dveře se otevírají samy a výtah přijede, když si k němu stoupneš.\n\nObě koleje jsou v provozu. Zítra na ně vyjedou nové vlaky."]}
 const Z_VOLNA = [
 	["KULTURA", "Kino promítá film o trolejbusech", "", "Tři hodiny, dva sběrače a jeden velký příběh.", "Dokument Pod dráty sleduje jeden den vozovny. Největší potlesk sklidila scéna, ve které řidič nasadí sběrač na první pokus."],
 	["KULTURA", "Kapela Harmonika hraje v Hradějčíně", "", "Zní prý přesně jako kloubový autobus v zatáčce.", "Pětičlenná skupina zahraje v sobotu na náměstí. Vstup je zdarma, sedí se na schodech.\n\nPoslední spoj linky 90 na posluchače počká."],
@@ -102,6 +140,27 @@ func vydani(d):
 	if R.is_empty() or R[0]["r"] != "ŽELEZNICE":
 		var s = N.prehled() if d == W.den else "Vlaky Těstských drah jezdí podle jízdního řádu."
 		R.append(_cl(["ŽELEZNICE", "Jak jezdí vlaky", "trat", "Krátký přehled z dispečinku.", s + "\n\nJízdenka stojí 40 korun a strhne se sama, jakmile vejdeš do vlaku."]))
+	if d in [1, 4]:
+		R.append(_cl(SPOJKA))
+	if d in [1, 2, 4]:
+		R.append(_cl(KOLEJOV))
+	if STAVBY.has(int(d)):
+		var sb = STAVBY[int(d)]
+		R.insert(1 if not R.is_empty() and nehody.any(func(q): return q[0] == d - 1) else 0, _cl(["DOPRAVA", sb[0], "", sb[1], sb[2]]))
+	elif d >= 17 and d <= 27:
+		R.insert(1 if not R.is_empty() and nehody.any(func(q): return q[0] == d - 1) else 0, _cl(_opravy(int(d))))
+	if STAVBY3.has(int(d)):
+		R.push_front(_cl(["MĚSTO", STAVBY3[int(d)][0], "", STAVBY3[int(d)][1], STAVBY3[int(d)][2]]))
+	if STAVBY2.has(int(d)):
+		var s2 = _cl(["DOPRAVA" if d != 10 and d != 11 else "MĚSTO", STAVBY2[int(d)][0], "", STAVBY2[int(d)][1], STAVBY2[int(d)][2]])
+		if d in [14, 15, 17, 19]:
+			R.push_front(s2)
+		else:
+			R.insert(mini(1, R.size()), s2)
+	if d == 5:
+		R.push_front(_cl(KOLEJOV2))
+	elif d in [6, 8]:
+		R.append(_cl(KOLEJOV2))
 	R.append(_cl(_vyber(Z_MESTA, d, 1, 0)))
 	R.append(_cl(_vyber(Z_MESTA, d, 1, 6)))
 	R.append(_cl(_vyber(Z_VOLNA, d, 3, 1)))
@@ -152,3 +211,19 @@ func nacti(s):
 	var n = s.get("nehody", [])
 	if n is Array:
 		nehody = n.filter(func(q): return q is Array and q.size() == 2).map(func(q): return [int(q[0]), str(q[1])])
+
+func _opravy(d):
+	# postup oprav zastavek: co se dnes kope, co je hotove a co prijde zitra
+	var O = T.H.stavby.OPR
+	var den = func(x, i): return O.keys().filter(func(j): return O[j][i] == x and O[j][1] >= 17)
+	var ted = den.call(d, 1)
+	var hot = den.call(d, 3)
+	var zit = den.call(d + 1, 1)
+	if ted.is_empty():
+		return ["DOPRAVA", "Všechny zastávky jsou opravené", "", "Poslední dvě se otevřely dnes ráno.", "Hotové jsou i zastávky %s. Město má všude nové zelené přístřešky s lavičkou a tabulí.\n\nModré přístřešky skončily ve sběru. Jeden si prý odvezl pan Láďa na zahradu." % " a ".join(hot)]
+	var s = "Dělníci dnes ráno rozkopali zastávky %s. Odpoledne už má stát kostra nového přístřešku. Autobusy a trolejbusy staví dál u dočasného označníku hned vedle." % " a ".join(ted)
+	if not hot.is_empty():
+		s += "\n\nOd včerejška jsou hotové zastávky %s." % " a ".join(hot)
+	if not zit.is_empty():
+		s += "\n\nZítra přijdou na řadu zastávky %s." % " a ".join(zit)
+	return ["DOPRAVA", "Oprava zastávek: " + " a ".join(ted), "", "Staví se u dočasného označníku, zítra už bude nový přístřešek.", s]

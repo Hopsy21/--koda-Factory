@@ -747,6 +747,7 @@ func _u_ceho(p):
 		if z["p"].distance_to(p) < m:
 			m = z["p"].distance_to(p)
 			jm = z["jm"]
+	jm = H.stavby.nazev(jm)
 	return "u zastávky " + jm if m < 40.0 else "poblíž: " + jm
 
 func _krok_hovoru(delta):
@@ -847,7 +848,7 @@ func _kde_je(n):
 		if d < m:
 			m = d
 			jm = z["jm"]
-	return ("linka %s, " % H.vlaky.cis(n["l90"]) if n.has("l90") else "") + ("stojí: " if m < 14.0 and absf(n["v"]) < 1.0 else "poblíž: ") + jm
+	return ("linka %s, " % H.vlaky.cis(n["l90"]) if n.has("l90") else "") + ("stojí: " if m < 14.0 and absf(n["v"]) < 1.0 else "poblíž: ") + H.stavby.nazev(jm)
 
 func krok(delta):
 	_krok_hovoru(delta)

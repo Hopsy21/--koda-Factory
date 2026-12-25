@@ -20,7 +20,7 @@ const PULT = Vector3(80, 0, 83.2)      # misto pred pokladnou
 const STANI25 = Vector3(-114, 0, 93)   # stani meho trolejbusu na autobusovem nadrazi
 
 func na_parkovisti(p):
-	return H.mesto.na_odpocivadle(p) or p.x > -136 and p.x < -103 and p.z > 86 and p.z < 131 or p.x > 24 and p.x < 88 and p.z > (-46 if p.x > 30.0 else -48) and p.z < -20
+	return H.mesto.na_odpocivadle(p) or H.stavby.na_parkovisti(p) or p.x > -136 and p.x < -103 and p.z > 86 and p.z < 131 or p.x > 24 and p.x < 88 and p.z > (-46 if p.x > 30.0 else -48) and p.z < -20
 
 # ------------------------------------------------------------ OBCHOD A BATOH
 const ZBOZI = {
@@ -202,9 +202,19 @@ func postav():
 	H.vlaky._sluc(u)
 	u = Node3D.new()
 	add_child(u)
-	_bus_nadrazi()
-	_obchod()
-	H.vlaky._sluc(u)
+	H.stavby.skupina("obchod", [self], func():
+		u = Node3D.new()
+		add_child(u)
+		_obchod()
+		H.vlaky._sluc(u))
+	u = Node3D.new()
+	add_child(u)
+	_krizovatky()
+	H.stavby.skupina("nadrazi", [self], func():
+		u = Node3D.new()
+		add_child(u)
+		_bus_nadrazi()
+		H.vlaky._sluc(u))
 
 func _dlazba():
 	var koc = H._mat("zem_kocky", 0.5)
@@ -378,11 +388,13 @@ func _cedule(s, p, ry, w, h, c, dal = 110.0):
 		l.pixel_size = minf(l.pixel_size, w * 0.94 / ThemeDB.fallback_font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
 		l.visibility_range_end = dal
 
-func _bus_nadrazi():
+func _krizovatky():
 	# rozsirene krizovatky, kudy projizdi linka 90
 	for q in [[79, 35.4, 99, 44], [89, 44, 99.6, 60]] + H.KRIZ:
 		H._plocha(q[0], q[1], q[2], q[3], -0.0145, H._mat("zem_asfalt", 0.25))
 	H._roviny([Vector2(-103, 43.5), Vector2(-91, 36.5), Vector2(-80, 36.5), Vector2(-80, 50), Vector2(-103, 50)], -0.0145, H._mat("zem_asfalt", 0.25))
+
+func _bus_nadrazi():
 	var n = NAD
 	var be = H._mat("zem_beton", 0.3)
 	var asf = H._mat("zem_asfalt", 0.25)
@@ -455,7 +467,7 @@ func dratuj():
 			var t = i / 10.0
 			var r = Vector2(-97.2, 93)
 			b.append(Vector2(-109, 93).lerp(r, t).lerp(r.lerp(r + Vector2(0, 11 * k), t), t))
-		H._drat(b, false)
+		H.stavby.drat("drat_nadrazi", b)
 
 # ------------------------------------------------------------ SLOUPY TROLEJI
 func drzi_dilna(q):
@@ -468,12 +480,19 @@ func drzeno(q, dal = 1.3):
 			return true
 	return drzi_dilna(q)
 
+var rohy_b = []
+func _rohy():
+	if rohy_b.is_empty():
+		for k in H.osada.okruhy():
+			rohy_b.append_array(H._okruh(0.0, 3.0, k))
+	return rohy_b
+
 func sloupy():
 	# projde kazdy drat a kde ho dlouho nic nedrzi, postavi vedle silnice sloup s ramenem
 	for z in [-45.0, -25.5]:
 		H.drzaky.append([Vector2(24.4, z), Vector2(81.1, z)])
 	var zdi = []
-	for c in H.pevne.get_children():
+	for c in H.pevne.get_children() + H.stavby.tvary():
 		if c.shape is BoxShape3D and c.shape.size.x < 100.0 and c.position.y - c.shape.size.y * 0.5 < 3.0:
 			var a = (c.transform * AABB(-c.shape.size * 0.5, c.shape.size))
 			zdi.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(0.45))
@@ -501,7 +520,7 @@ func sloupy():
 			for dal in [] if hot != null else [3.4, 4.4, 5.6, 6.8, 7.8, 9.0, 10.5, 12.0]:
 				for s in [1.0, -1.0]:
 					var p = B[i] + Vector2(-t.y, t.x) * s * dal
-					if naj == null and _volno(p, zdi):
+					if naj == null and not Rect2(44, 364, 104, 58).has_point(p) and _volno(p, zdi):
 						naj = p
 			vyb.append(naj)
 			if naj == null:
@@ -520,7 +539,8 @@ func sloupy():
 			var P = Vector3(naj.x, 0, naj.y)
 			var S = Node3D.new()
 			S.transform = Transform3D(Basis(Vector3.UP, atan2(-e.y, e.x)), P)
-			u.add_child(S)
+			var sid = D[2] if D.size() > 2 else ""
+			(u if sid == "" else H.stavby.sk[sid][0]).add_child(S)
 			var kus = func(p, v, rz = 0.0):
 				H.mesto.kvadr(p, v, H._barva(kov), false, 0.0, S).rotation.z = rz
 			kus.call(Vector3(0, 3.6, 0), Vector3(0.22, 7.2, 0.22))
@@ -531,12 +551,21 @@ func sloupy():
 			for x in visi:
 				for k in [-0.3, 0.3]:
 					kus.call(Vector3(x + k, 5.81, 0), Vector3(0.03, 0.42, 0.03))
-			H._zed(naj.x - 0.15, naj.y - 0.15, naj.x + 0.15, naj.y + 0.15, 7.0)
+			if sid == "":
+				H._zed(naj.x - 0.15, naj.y - 0.15, naj.x + 0.15, naj.y + 0.15, 7.0)
+			else:
+				H.stavby.uvnitr(sid, func(): H._zed(naj.x - 0.15, naj.y - 0.15, naj.x + 0.15, naj.y + 0.15, 7.0))
 	H.Pec.dej("sloupy", func(): return vyb)
 	H.vlaky._sluc(u)
 
 func _volno(p, zdi):
+	for b in _rohy():           # oblouky v osadach (od_cest je bere jako ostre rohy)
+		if b.distance_squared_to(p) < 27.0:
+			return false
 	for r in zdi:
+		if r.has_point(p):
+			return false
+	for r in [Rect2(-111, 55, 11.5, 73), Rect2(44, 21, 21, 8), Rect2(-37, 255, 53, 12), Rect2(-190, 82, 12, 56), Rect2(-158, 141, 13, 8), Rect2(-215, 141, 13, 8)]:      # vjezdy na prestavena mista
 		if r.has_point(p):
 			return false
 	if H.sloup_v_silnici(p) or H.od_ctvrti(p.x, p.y) < 5.25 or H.u_zastavky(p, 3.0):

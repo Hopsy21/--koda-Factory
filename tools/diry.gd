@@ -3,7 +3,8 @@ extends "res://tools/test.gd"
 # godot -s tools/diry.gd -- <typ> <slozka> [max pocet fotek]
 func _initialize():
 	var a=OS.get_cmdline_user_args();out=a[1];foto=true
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	for u in DirAccess.get_files_at("user://"):
+		if u.begins_with("save") or u=="pozice.txt": DirAccess.remove_absolute(ProjectSettings.globalize_path("user://"+u))
 	M=load("res://main.tscn").instantiate();M.novy_start=false;root.add_child(M);hledej(a[0])
 func hledej(typ):
 	await w(.5);M.hrat();var ms=M.Vozidlo.DRUH[typ]

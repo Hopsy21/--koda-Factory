@@ -353,8 +353,8 @@ func priprav(hra):
 var m_str = "uvod"
 var m_veci = {}              # stranka -> co na ni patri
 var m_dnes = null
-const M_MISTA = [["MĚSTO A PRÁCE", Color(0.08, 0.28, 0.42, 0.97), ["Vozovka", "Továrna", "Trolejbusová čtvrť", "Trolejbusové parkoviště", "Staré Město", "Autobusové nádraží"]],
-	["DOMOV A VÝLETY", Color(0.1, 0.36, 0.22, 0.97), ["Domov", "Obchod", "Hradějčín", "Nádraží Hradějčín", "Nádraží Kamenice", "Dálnice"]],
+const M_MISTA = [["MĚSTO A PRÁCE", Color(0.08, 0.28, 0.42, 0.97), ["Vozovka", "Továrna", "Trolejbusová čtvrť", "Trolejbusové parkoviště", "Nová vozovna", "Staré Město", "Autobusové nádraží"]],
+	["DOMOV A VÝLETY", Color(0.1, 0.36, 0.22, 0.97), ["Domov", "Obchod", "Hradějčín", "Nádraží Hradějčín", "Nádraží Kamenice", "Dálnice", "Kolejov"]],
 	["VOLNÝ ČAS", Color(0.42, 0.26, 0.06, 0.97), ["Offroad", "Derby v blátě", "Vrakoviště", "Benzinka", "Odpočívadlo", "Autobusová silnice"]]]
 
 func _menu_priprav():
@@ -378,12 +378,12 @@ func _menu_priprav():
 	popis(g, 40, P, Vector2(-600, -326), 320).text = "RYS"
 	menu_nadpis = popis(g, 26, P, Vector2(-600, -274), 320)
 	menu_nadpis.text = "AUTO FACTORY"
-	tlac("menu", "hrat", "HRÁT", P, Vector2(-600, -222), Vector2(320, 104), H.hrat, Color(0.1, 0.5, 0.22, 0.98), 38)
-	var y = -104
-	for q in [["m_uvod", "DNES", "uvod"], ["m_vozy", "VOZY", "vozy"], ["m_mista", "KAM CHCI", "mista"], ["m_nast", "NASTAVENÍ", "nast"]]:
-		tlac("menu", q[0], q[1], P, Vector2(-600, y), Vector2(320, 70), menu_strana.bind(q[2]), Color(0.13, 0.2, 0.19, 0.97), 24)
-		y += 80
-	tlac("menu", "reklamy", "MOJE REKLAMY", P, Vector2(-600, y), Vector2(320, 70), H.rek.otevri, Color(0.4, 0.16, 0.34, 0.97), 24)
+	tlac("menu", "hrat", "HRÁT", P, Vector2(-600, -222), Vector2(320, 88), H.hrat, Color(0.1, 0.5, 0.22, 0.98), 38)
+	var y = -124
+	for q in [["m_uvod", "DNES", "uvod"], ["m_vozy", "VOZY", "vozy"], ["m_mista", "KAM CHCI", "mista"], ["m_nast", "NASTAVENÍ", "nast"], ["m_hry", "ULOŽENÉ HRY", "hry"]]:
+		tlac("menu", q[0], q[1], P, Vector2(-600, y), Vector2(320, 62), menu_strana.bind(q[2]), Color(0.13, 0.2, 0.19, 0.97), 24)
+		y += 69
+	tlac("menu", "reklamy", "MOJE REKLAMY", P, Vector2(-600, y), Vector2(320, 62), H.rek.otevri, Color(0.4, 0.16, 0.34, 0.97), 24)
 	var od = popis(g, 13, P, Vector2(-606, 298), 332)
 	od.text = "Fanouškovská hra, nesouvisí se Škodou Auto\nani s Českými drahami. Značky vozů jsou smyšlené."
 	# DNES
@@ -417,9 +417,9 @@ func _menu_priprav():
 		m_veci["mista"].append(nd)
 		y = -276
 		for m in s[2]:
-			tlac("menu", "j_" + m, m.to_upper(), P, Vector2(x, y), Vector2(268, 90), H.jet.bind(m), s[1], 18)
+			tlac("menu", "j_" + m, m.to_upper(), P, Vector2(x, y), Vector2(268, 78), H.jet.bind(m), s[1], 18)
 			m_veci["mista"].append("j_" + m)
-			y += 100
+			y += 86
 		x += 278
 	# NASTAVENI
 	nd = popis(g, 32, P, Vector2(-214, -326), 800, 0)
@@ -432,8 +432,69 @@ func _menu_priprav():
 		nd.text = q[2]
 		m_veci["nast"] += [q[0], nd]
 		y += 138
+	# ULOZENE HRY
+	nd = popis(g, 32, P, Vector2(-214, -326), 800, 0)
+	nd.text = "ULOŽENÉ HRY"
+	m_veci["hry"] = [nd]
+	y = -262
+	for k in [1, 2, 3]:
+		nd = popis(g, 22, P, Vector2(-206, y), 796, 0)
+		m_hry.append(nd)
+		m_veci["hry"].append(nd)
+		tlac("menu", "hra_%d" % k, "", P, Vector2(-214, y + 72), Vector2(262, 78), hra_klik.bind("hra", k), Color(0.1, 0.45, 0.2, 0.97), 22)
+		tlac("menu", "rano_%d" % k, "", P, Vector2(58, y + 72), Vector2(300, 78), hra_klik.bind("rano", k), Color(0.42, 0.26, 0.06, 0.97), 20)
+		tlac("menu", "reset_%d" % k, "", P, Vector2(368, y + 72), Vector2(222, 78), hra_klik.bind("reset", k), Color(0.46, 0.1, 0.07, 0.97), 22)
+		m_veci["hry"] += ["hra_%d" % k, "rano_%d" % k, "reset_%d" % k]
+		y += 178
+	nd = popis(g, 17, P, Vector2(-206, y - 8), 796, 0)
+	nd.text = "Hra se ukládá i sama. Na začátku každého dne si ho schová, aby ses k němu mohl vrátit."
+	m_veci["hry"].append(nd)
 	menu_strana("uvod")
 	return poz
+
+var m_hry = []
+var hra_jistota = ""         # tlacitko, ktere ceka na druhe tuknuti
+var hra_jist_c = 0
+
+func hry_popis():
+	for k in [1, 2, 3]:
+		var s = H.precti(k)
+		var plna = s != null and s.has("vozy")
+		var ja = k == H.pozice
+		var den = int(s.get("vlaky", {}).get("den", 1)) if plna else 0
+		m_hry[k - 1].text = "HRA %d%s\n%s" % [k, "   ► tuhle teď hraješ" if ja else "", "Den %d, %s, %d Kč" % [den, H.vlaky.cas_text(float(s["vlaky"].get("cas", 0.0))), int(s.get("mesto", {}).get("penize", 0))] if plna else "Prázdná, začneš od prvního dne."]
+		m_hry[k - 1].modulate = Color(0.7, 1.0, 0.75) if ja else Color.WHITE
+		text("hra_%d" % k, "ULOŽIT (SAVE)" if ja else ("NAČÍST" if plna else "NOVÁ HRA"))
+		var r = H.precti(k, true)
+		var je = r != null and r.has("vlaky")
+		var nas = m_str == "hry"
+		videt("rano_%d" % k, nas and je)
+		videt("reset_%d" % k, nas and (plna or ja))
+		text("rano_%d" % k, "OPRAVDU ZPĚT?\nťukni znovu" if hra_jistota == "rano_%d" % k else ("ZPĚT NA ZAČÁTEK\nDNE %d" % int(r["vlaky"].get("den", 1)) if je else ""))
+		text("reset_%d" % k, "OPRAVDU SMAZAT?\nťukni znovu" if hra_jistota == "reset_%d" % k else "RESET")
+
+func hra_klik(co, k):
+	var id = "%s_%d" % [co, k]
+	if co != "hra" and hra_jistota != id:
+		hra_jistota = id
+		hra_jist_c += 1
+		var c = hra_jist_c
+		hry_popis()
+		get_tree().create_timer(4.0).timeout.connect(func():
+			if c == hra_jist_c:
+				hra_jistota = ""
+				hry_popis())
+		return
+	hra_jistota = ""
+	hra_jist_c += 1
+	if co == "rano":
+		H.hra_rano(k)
+	elif co == "reset":
+		H.hra_reset(k)
+	elif k == H.pozice:
+		H.uloz_rucne()
+	else:
+		H.hra_nacti(k)
 
 func menu_strana(s):
 	m_str = s
@@ -443,8 +504,11 @@ func menu_strana(s):
 				videt(q, k == s)
 			else:
 				q.visible = k == s
-	for q in [["m_uvod", "uvod"], ["m_vozy", "vozy"], ["m_mista", "mista"], ["m_nast", "nast"]]:
+	for q in [["m_uvod", "uvod"], ["m_vozy", "vozy"], ["m_mista", "mista"], ["m_nast", "nast"], ["m_hry", "hry"]]:
 		tl[q[0]]["u"].modulate = Color(1.5, 1.7, 1.2) if q[1] == s else Color.WHITE
+	if s == "hry":
+		hra_jistota = ""
+		hry_popis()
 	menu_dnes()
 	if H.sez.hotovo or s == "nast":
 		H.sez.popis()
@@ -644,6 +708,8 @@ func ukaz(sk, a):
 					tl[nm]["je"] = false
 
 func zprava(s, cas = 3.5):
+	if H.stavby != null:
+		s = H.stavby.nazev(s)
 	hlaska.text = s
 	hlaska.add_theme_font_size_override("font_size", 25 if s.length() < 110 else 20)
 	hl_t = cas
@@ -652,7 +718,9 @@ func _process(delta):
 	hl_t -= delta
 	hlaska.visible = hl_t > 0.0
 	for nm in tl:
-		tl[nm]["u"].modulate = Color(1.6, 1.6, 1.6) if tl[nm]["je"] else Color.WHITE
+		if tl[nm]["je"] != tl[nm].get("jm", false):
+			tl[nm]["jm"] = tl[nm]["je"]
+			tl[nm]["u"].modulate = Color(1.6, 1.6, 1.6) if tl[nm]["je"] else Color.WHITE
 
 func _co_je(p):
 	var v = tl.keys()

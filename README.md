@@ -3,7 +3,7 @@
 # Rys Auto Factory
 
 **Fanouškovská hra pro Android z vymyšleného českého města trolejbusů.**
-Verze 1.5.0 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
+Verze 1.13.0 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
 
 > Neoficiální fanouškovská hra. Nesouvisí se společností Škoda Auto ani s Českými drahami. Hra se dřív jmenovala Škoda Auto Factory.
 
@@ -19,6 +19,45 @@ Jsi řidič nebo řidička v Těstě. Ráno přijdeš do vozovny, vezmeš si vů
 | Dlažba ve Starém Městě | Velký kruhák |
 | ![Telefon](docs/telefon.jpg) | ![Zima](docs/zima.jpg) |
 | Telefon s aplikacemi | Zima v Těstě |
+
+## Co je nové ve verzi 1.13.0
+
+Město se během dnů přestavuje. Stavby rostou po etapách a píše se o nich v novinách.
+
+| | |
+|---|---|
+| ![Nová továrna](docs/nova_tovarna.jpg) | ![Uvnitř továrny](docs/tovarna_uvnitr.jpg) |
+| Nová továrna na jihu města, den 30 až 37 | Linky Kocour a Rys, roboti, stání pro autobusy a trolejbusy |
+| ![Tovární náměstí](docs/namesti.jpg) | ![Digitální displeje](docs/displeje.jpg) |
+| Tovární náměstí na místě staré továrny, den 14 až 21 | Digitální displeje odjezdů a příjezdů |
+| ![Hlavní nádraží](docs/hlavni_nadrazi.jpg) | ![Potraviny](docs/potraviny.jpg) |
+| Nové hlavní nádraží s podchodem a výtahy, den 15 až 19 | Nové Potraviny, den 10 |
+
+**Kdy se co staví**
+
+| Den | Stavba |
+|---|---|
+| 3 až 12 | nové trolejbusové depo |
+| 4 až 6 | autobusové nádraží |
+| 5 | otevření města Kolejov s tramvajemi 1 a 2 |
+| 6 až 10 | velká benzinka a Velký kruhák |
+| 7 a 8 | nová vozovna u Baráček |
+| 10 | Potraviny |
+| 12 až 14 | nová silnice před hlavním nádražím |
+| 14 až 21 | Tovární náměstí, montáž vozů je zatím v depu |
+| 15 až 19 | hlavní nádraží |
+| 17 až 27 | opravy zastávek |
+| 30 až 37 | nová továrna s vlečkou a trolejí až do haly |
+
+**Další novinky od verze 1.5.0**
+
+- linky 1 až 11 jezdí oběma směry podle jízdního řádu, časy jsou na zastávkách i v telefonu
+- město Kolejov: tramvaje, do kterých se dá nastoupit, a severní trať
+- tři uložené hry, SAVE, RESET a návrat na začátek dne
+- lehká grafika a rychlejší kreslení pro slabší telefony
+- linka 24 jezdí přes Hlavní nádraží, kloubové vozy mají vlastní trasu
+- hlášení a vlastní zastávky v každém autobusu a trolejbusu
+- opravená navigace a kloubové trolejbusy se sběrači vzadu
 
 ## Co se dá dělat
 
@@ -66,7 +105,7 @@ Vozy vyrábí vymyšlená automobilka z Těsta. Do roku 1989 se jmenovala **Koco
 | 9 | Nádraží – Náves – Staré Město – Baráčky |
 | 10 | Trolejbusová čtvrť – Činžáky – Továrna – Sídliště – Staré Město – Baráčky |
 | 11 | Nádraží – Náves – Staré Město – Baráčky – Bohumín, náves |
-| 24 | Velký kruhák – Květinová – Jižní točna – Náměstí – Nové sídliště – Trolejbusová čtvrť – Činžáky – Továrna – Vozovna – U Komína – Nádraží – U Lomu – Offroad – Derby aréna – Vrakoviště – Benzinka |
+| 24 (do dne 14, pak přes Hlavní nádraží) | Velký kruhák – Květinová – Jižní točna – Náměstí – Nové sídliště – Trolejbusová čtvrť – Činžáky – Továrna – Vozovna – U Komína – Nádraží – U Lomu – Offroad – Derby aréna – Vrakoviště – Benzinka |
 | 90 | noční spoj mezi Těstem a Hradějčínem |
 | 94 | ranní spoj z Kamenice k vozovně |
 | A1 | Nádraží – Kamenice – Hradějčín |
@@ -123,7 +162,7 @@ Těsto, Staré Město, Trolejbusová čtvrť, Nové sídliště, Baráčky, Velk
 2. Počkej na import a spusť hru klávesou F5.
 3. Po úpravě skriptů znovu předpočítej svět, zrychlí to start: `godot --path . -s tools/upec.gd`
 
-Hotové APK v repozitáři zatím není. Skripty jsou ve `scripts/`, testy a nástroje v `tools/`, podrobnosti a historie verzí v [docs/VYVOJ.md](docs/VYVOJ.md). Textová verze tohoto popisu je v [README.txt](README.txt).
+Hotové APK je v části [Releases](https://github.com/Hopsy21/--koda-factory/releases). Skripty jsou ve `scripts/`, testy a nástroje v `tools/`, podrobnosti a historie verzí v [docs/VYVOJ.md](docs/VYVOJ.md). Textová verze tohoto popisu je v [README.txt](README.txt).
 
 ## Plány
 
@@ -139,7 +178,7 @@ Plány se můžou změnit.
 
 Škoda a České dráhy jsou názvy svých vlastníků a jsou tu zmíněné bez spojení s nimi. Automobilky Kocour a Rys, vozy, města, linky, Těstské dráhy (TD) i Dopravní podnik města Těsto (DPMT) jsou vymyšlené.
 
-Zvuky vlaků, hlášení nádraží a znělky dodal autor hry.
+Modely staveb, vlaků a tramvají, zvuky vlaků a tramvají, hlášení nádraží a znělky dodal autor hry.
 
 Licence hry zatím není určená. Bez dohody s autorem ji nešiř ani nepoužívej ve svých projektech.
 

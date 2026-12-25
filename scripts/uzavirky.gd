@@ -9,7 +9,7 @@ const U = [
 	["ulice na Novém sídlišti", Vector2(170, 72), Vector2(0, 1), 13.0, ["Nové sídliště"], ""],
 	["ulice na Baráčky", Vector2(20, 236), Vector2(0, 1), 11.0, [], ""],
 	["dlažba ve Starém Městě", Vector2(-30, 204), Vector2(1, 0), 13.0, ["Staré Město"], "Náves"],
-	["okresní silnice do Bohumína", Vector2(-385, 331.4), Vector2(1, 0), 11.0, [], ""]]
+	["okresní silnice do Bohumína", Vector2(-541, 327), Vector2(1, 0), 11.0, [], ""]]
 var ted = -1                 # ktera uzavirka prave stoji
 var stoji_den = -1
 var u : Variant = null
@@ -133,6 +133,7 @@ func zrus():
 				l.visible = true
 	for T in H.vlaky.trasy:
 		T.erase("zavr")
+	H.vlaky.uzav_linky.call_deferred()
 	u.queue_free()
 	u = null
 	majaky.clear()

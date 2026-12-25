@@ -363,6 +363,8 @@ const STUL = [[Vector3(-215.05, 0, 40.0), PI * 0.5], [Vector3(-213.35, 0, 40.0),
 
 func zavolej(jm):
 	var c = H.vlaky.cas
+	if H.stavby.stav["benzinka"] >= 6 and not lide.has(jm):
+		return "Benzinka je rozkopaná, není tam kde zaparkovat. Uvidíme se večer u ohně na Baráčkách!" if H.stavby.stav["nova_benzinka"] < 10 else "Nová benzinka je pěkná, ale teď mám práci. Uvidíme se večer u ohně na Baráčkách!"
 	if lide.has(jm) or auta.any(func(a): return a["jm"] == jm):
 		return "Vždyť už tu jsem, stačí se rozhlédnout!" if lide.has(jm) else "Už jedu, za chvíli jsem u tebe!"
 	if not ma_volno(jm):

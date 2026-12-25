@@ -107,6 +107,7 @@ func _shader(k, kod):
 		maty[k].code = kod
 	return maty[k]
 
+var tab_hist = null
 func priprav():
 	# tabule s historii automobilky na zadni stene haly
 	var m = MeshInstance3D.new()
@@ -121,6 +122,7 @@ func priprav():
 	m.position = Vector3(0, 2.75, -16.62)
 	m.visibility_range_end = 60.0
 	add_child(m)
+	tab_hist = m
 
 # ------------------------------------------------------------ VLAKY
 func _vlak_mat(typ):

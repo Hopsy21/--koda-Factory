@@ -8,7 +8,8 @@ func st(n): return M.hud.tl[n].u.get_global_rect().get_center()
 func w(n): 
 	for i in n: await physics_frame
 func _initialize(): 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	for u in DirAccess.get_files_at("user://"):
+		if u.begins_with("save") or u=="pozice.txt": DirAccess.remove_absolute(ProjectSettings.globalize_path("user://"+u))
 	M=load("res://main.tscn").instantiate();M.novy_start=false;root.add_child(M);jed()
 func jed():
 	await w(20);t(0,st("hrat"),true);await w(3);t(0,st("hrat"),false);await w(5);print("menu zavreno ",not M.hud.skup.menu.visible)

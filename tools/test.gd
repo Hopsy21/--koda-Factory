@@ -15,7 +15,8 @@ func f(n):
 func _initialize():
 	var a=OS.get_cmdline_user_args();cast=int(a[0]);foto=a.size()>1
 	if foto: out=a[1]
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	for u in DirAccess.get_files_at("user://"):
+		if u.begins_with("save") or u=="pozice.txt": DirAccess.remove_absolute(ProjectSettings.globalize_path("user://"+u))
 	M=load("res://main.tscn").instantiate();M.novy_start=false;M.volba_obdobi=2;M.volba.trolejbus="trolejbus";root.add_child(M);jed()
 func kam(p,c): M.hrac.global_position=p;var d=c-(p+Vector3(0,1.6,0));M.hrac.yaw=atan2(-d.x,-d.z);M.hrac.pit=atan2(d.y,Vector2(d.x,d.z).length())
 func klid(v): v.plyn=0;v.brzdi=0

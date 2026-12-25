@@ -1,6 +1,8 @@
 extends Node3D
 # BARACKY S TOCNOU, okresni silnice, nove prejezdy, cizi vozovna v Hradejcine a domy navic
+const Kolejov = preload("res://scripts/kolejov.gd")
 var H = null
+var kolejov : Variant = null
 const K0 = [2.0, 38.0, 296.0, 352.0, 15.0]          # tocna Baracky (pod trolejemi)
 const K1 = [5.0, 35.0, 452.0, 486.0, 13.0]          # osada Za trati
 const K2 = [-656.0, -624.0, 40.0, 72.0, 13.0]       # Horni Kamenice
@@ -17,17 +19,21 @@ const CARY = [
 	[[-1314, 150, 0], [-1250, 150, 14], [-1250, 69, 0]],
 	[[-549, 407.5, 0], [-505, 407.5, 14], [-505, 453, 0]],
 	[[152, 202, 0], [152, 247, 0]],
-	[[131, 268, 0], [88, 277, 24], [20, 277, 0]]]
+	[[131, 268, 0], [88, 277, 24], [20, 277, 0]],
+	Kolejov.JIH]
 # kde nove silnice krizi trat [bod, smer jizdy]
 const PREJEZDY = [[Vector2(20, 430), Vector2(0, 1)], [Vector2(-640, 116), Vector2(0, -1)], [Vector2(-1250, 116), Vector2(0, -1)], [Vector2(-505, 430), Vector2(0, 1)]]
 # rovna mista bez kopcu a nahodnych stromu
-const MISTA = [Rect2(70, 206, 112, 118), Rect2(-52, 200, 140, 188), Rect2(-32, 440, 104, 78), Rect2(-692, 4, 104, 96), Rect2(-1312, -22, 124, 118), Rect2(-556, 440, 104, 76), Rect2(-1572, 326, 286, 44), Rect2(-1300, 126, 40, 210), Rect2(-128, 160, 50, 56), Rect2(-216, 44, 15, 15), Rect2(-645, -112, 10, 120), Rect2(-1255, -112, 10, 130), Rect2(-227, -112, 10, 90)]
+const MISTA = [Rect2(24, 362, 124, 64), Rect2(-119, 246, 136, 57), Rect2(70, 206, 112, 118), Rect2(-52, 200, 140, 188), Rect2(-32, 440, 104, 78), Rect2(-692, 4, 104, 96), Rect2(-1312, -22, 124, 118), Rect2(-556, 440, 104, 76), Rect2(-1572, 326, 286, 44), Rect2(-1300, 126, 40, 210), Rect2(-128, 160, 50, 56), Rect2(-216, 44, 15, 15), Rect2(-645, -112, 10, 120), Rect2(-1255, -112, 10, 130), Rect2(-227, -112, 10, 90), Kolejov.OBEC]
 var osy = []                 # hotove osy silnic
 var usek = []                # [a, b] rovne useky kvuli rychle vzdalenosti
 
 func priprav():
 	for c in CARY:
 		osy.append(_obl(c))
+		for i in range(c.size() - 1):
+			usek.append([Vector2(c[i][0], c[i][1]), Vector2(c[i + 1][0], c[i + 1][1])])
+	for c in [Kolejov.SEVER, Kolejov.STRED]:      # rozkopane ulice v Kolejove
 		for i in range(c.size() - 1):
 			usek.append([Vector2(c[i][0], c[i][1]), Vector2(c[i + 1][0], c[i + 1][1])])
 	for k in [K0, K1, K2, K3, K4, K5]:
@@ -89,6 +95,7 @@ func body_c():
 func dratuj():
 	var a = _obl([[4, 206.2, 0], [17.8, 206.2, 9], [17.8, 293.8, 7], [-0.2, 293.8, 10], [-0.2, 354.2, 16], [40.2, 354.2, 16], [40.2, 293.8, 16], [22.2, 293.8, 1.5], [22.2, 206.2, 9], [36, 206.2, 0]])
 	H._drat(a, false)
+	H.stavby.drat("drat_tov", _obl([[86, 400, 0], [86, 379.5, 8], [18, 379.5, 9], [18, 353, 0]]))
 
 func silnice():
 	var asf = H._mat("zem_asfalt", 0.25)
@@ -104,8 +111,11 @@ func silnice():
 			return R
 		var kon = func(q): return minf(q.distance_to(c[0]), q.distance_to(c[-1])) < 7.5
 		H._pas(P, -4.7, 4.7, y, asf, false)
+		var kraje = kon
+		if c == osy[2]:           # usti ulic v Kolejove
+			kraje = func(q): return kon.call(q) or [-270.0, -380.0, -490.0].any(func(x): return absf(q.x - x) < 7.5)
 		for s in [-4.4, 4.25]:
-			H._pas(P, s, s + 0.15, 0.014, bi, false, 0, kon)
+			H._pas(P, s, s + 0.15, 0.014, bi, false, 0, kraje)
 		H._pas(P, -0.07, 0.07, 0.014, bi, false, 4, kon)
 	for k in okruhy():
 		y -= 0.0006
@@ -144,6 +154,16 @@ func _ced(s, p, ry, w, h, c, nohy = false):
 			l.pixel_size = minf(l.pixel_size, w * 0.92 / ThemeDB.fallback_font.get_string_size(r[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
 			l.visibility_range_end = 120.0
 
+func _skup(id, f):
+	# samostatna skupina i s vlastnimi kusy, aby sla pozdeji zbourat
+	var zal = kusy
+	kusy = {}
+	H.stavby.skupina(id, [self], func():
+		f.call()
+		for k in kusy.values():
+			H.vlaky._sluc(k))
+	kusy = zal
+
 func _domy(D):
 	for q in D:
 		H._dum(q[0], q[1], q[2], q[3])
@@ -153,23 +173,29 @@ func postav():
 	var J = -PI * 0.5
 	var S = PI * 0.5
 	# Baracky: chalupy podel ulice a kolem tocny
-	_domy([["d_baracek_0", 4, 226, 0.0], ["d_baracek_1", 36, 226, PI], ["d_baracek_2", 4, 243, 0.0], ["d_baracek_3", 36, 243, PI], ["d_baracek_1", 4, 260, 0.0], ["d_baracek_0", 36, 260, PI], ["d_baracek_3", 4, 277, 0.0], ["d_baracek_2", 58, 296, PI],
+	_domy([["d_baracek_0", 4, 226, 0.0], ["d_baracek_1", 36, 226, PI], ["d_baracek_2", 4, 243, 0.0], ["d_baracek_3", 36, 243, PI], ["d_baracek_1", 61, 330, PI], ["d_baracek_0", 36, 260, PI], ["d_baracek_3", 4, 277, 0.0], ["d_baracek_2", 58, 296, PI],
 		["d_baracek_2", -14, 303, 0.0], ["d_baracek_0", -14, 345, 0.0], ["d_baracek_1", 61, 313, PI], ["d_baracek_3", 61, 346, PI], ["d_baracek_0", 1, 369, S], ["d_baracek_2", 40, 369, S], ["d_kaplicka", 13, 341, S], ["d_garaze", 58, 256, PI], ["d_vodarna", 84, 300, 0.0], ["d_sklenik", -32, 300, 0.0], ["d_statek", -34, 348, S], ["d_rodinny_b", 58, 226, PI]])
-	_domy([["d_cinzak_b", 106, 240, 0.0], ["d_cinzak_c", 106, 222, 0.0], ["d_rodinny_b", 114, 306, 0.0], ["d_panelak_c", 128, 334, S], ["d_panelak_b", 172, 334, S], ["d_kiosek", 137, 306, S]])
+	_domy([["d_cinzak_b", 106, 240, 0.0], ["d_cinzak_c", 106, 222, 0.0], ["d_rodinny_b", 114, 306, 0.0], ["d_panelak_c", 128, 334, S], ["d_panelak_b", 172, 334, S]])
 	_domy([["d_hriste", 25, 309, 0.0]])
 	# Za trati, Horni Kamenice, Dolni Bohumin a domy u okresni silnice
 	_domy([["d_baracek_3", -13, 462, 0.0], ["d_statek", 52, 474, PI], ["d_baracek_1", 20, 503, S], ["d_sklenik", -14, 480, 0.0],
 		["d_baracek_0", -674, 46, 0.0], ["d_rodinny_c", -676, 64, 0.0], ["d_baracek_2", -606, 48, PI], ["d_statek", -640, 20, J], ["d_kaplicka", -606, 66, PI],
 		["d_rodinny_b", -541, 460, 0.0], ["d_baracek_1", -538, 478, 0.0], ["d_baracek_3", -472, 468, PI], ["d_rodinny", -505, 503, S],
-		["d_rodinny", -66, 343, S], ["d_baracek_2", -96, 307, J], ["d_baracek_0", -262, 360, S], ["d_rodinny_c", -372, 350, S], ["d_baracek_1", -402, 312, J], ["d_statek", -500, 309, J]])
+		["d_rodinny", -66, 343, S], ["d_baracek_2", -96, 307, J], ["d_statek", -532, 309, J]])
 	# mesto a Hradejcin: dalsi domy
 	_domy([["d_cinzak_b", -94, 178, 0.0], ["d_cinzak_c", -94, 199, 0.0], ["d_garaze", -114, 199, 0.0], ["d_kiosek", 62, 55, S], ["d_kiosek", -1328, 226, PI]])
 	_domy([["d_rodinny_b", -1548, 348, S], ["d_rodinny_c", -1530, 348, S], ["d_cinzak_b", -1505, 348, S], ["d_cinzak_c", -1480, 348, S], ["d_rodinny", -1456, 348, S], ["d_cinzak", -1370, 348, S], ["d_cinzak_b", -1346, 348, S], ["d_rodinny_c", -1322, 348, S],
 		["d_cinzak_c", -1280, 178, PI], ["d_cinzak_b", -1280, 202, PI], ["d_rodinny_b", -1281, 272, PI], ["d_rodinny", -1281, 290, PI], ["d_vila", -1281, 310, PI]])
 	_tocna()
-	_kruhak()
+	_skup("kruhak", _kruhak)
+	_skup("kiosek", func(): H._dum("d_kiosek", 137, 306, S))
 	_vozovna()
 	_drobnosti()
+	kolejov = Kolejov.new()
+	kolejov.H = H
+	kolejov.O = self
+	add_child(kolejov)
+	kolejov.postav()
 	for k in kusy.values():
 		H.vlaky._sluc(k)
 	var L = []
@@ -315,7 +341,7 @@ func zamceno():
 func _drobnosti():
 	# baliky slamy, reklamy, autobusove cekani, plutky, pumpa na vodu
 	var sl = H._barva(Color(0.85, 0.72, 0.34))
-	for q in [[-70, 302], [-76, 298], [-84, 304], [-150, 352], [-158, 356], [-290, 316], [-298, 312], [-420, 346], [70, 480], [76, 486], [-660, 90], [-666, 86], [-470, 500]]:
+	for q in [[-70, 312], [-76, 316], [-84, 313], [-150, 352], [-158, 356], [-228, 322], [-222, 318], [-226, 362], [70, 480], [76, 486], [-660, 90], [-666, 86], [-470, 500]]:
 		var y = H.kraj.zem(q[0], q[1])
 		var m = MeshInstance3D.new()
 		m.mesh = CylinderMesh.new()
@@ -340,6 +366,7 @@ func _drobnosti():
 	_k(Vector3(27, 1.3, 322), Vector3(0.16, 1.4, 0.16), Color(0.15, 0.35, 0.22))
 	_k(Vector3(27.35, 1.6, 322), Vector3(0.6, 0.06, 0.06), Color(0.15, 0.35, 0.22))
 	# parkoviste kamaradu u odpocivadla
-	H._plocha(-217, 45.2, -201.6, 58, 0.0055, H._mat("zem_asfalt", 0.25))
-	for i in range(4):
-		H._plocha(-215.16 + i * 3.0, 45.6, -215.04 + i * 3.0, 50.4, 0.012, H._barva(Color(0.92, 0.92, 0.9)))
+	H.stavby.skupina("stani_kam", [], func():
+		H._plocha(-217, 45.2, -201.6, 58, 0.0055, H._mat("zem_asfalt", 0.25))
+		for i in range(4):
+			H._plocha(-215.16 + i * 3.0, 45.6, -215.04 + i * 3.0, 50.4, 0.012, H._barva(Color(0.92, 0.92, 0.9))))

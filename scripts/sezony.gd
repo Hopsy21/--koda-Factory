@@ -731,6 +731,9 @@ func _process(_d):
 			_krabice(R, v.global_transform * MDL, q[0], q[1])
 			if v.cl2 != null:
 				_krabice(R, v.cl2.global_transform, Vector3(-3.9, 1.4, 0), Vector3(4.6, 1.95, 1.4))
+	if H.vlaky.jedu != null and H.vlaky.jedu.has("tram"):
+		for c in H.vlaky.jedu["tram"]["cl"]:
+			_krabice(R, c["tel"].global_transform * c["tel"].get_child(0).transform, Vector3(0, 0, 0), c["tel"].get_child(0).shape.size * 0.5)
 	if H.vlaky.jedu != null:
 		for v in H.vlaky.vlaky:
 			for a in v["auta"]:

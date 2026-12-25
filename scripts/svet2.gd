@@ -1,4 +1,5 @@
 extends Node3D
+const Sluc = preload("res://scripts/sluc.gd")
 # ZAPAD MAPY: autobusova silnice pres offroad, vrakoviste s lisem a bazarem, benzinka, bahnite derby.
 # Dale penize, noseni dilu, sklad a navigace sipkou.
 var H = null
@@ -107,6 +108,7 @@ func kvadr(p, v, m, pevny = true, ry = 0.0, rod = null):
 	mi.rotation.y = ry
 	mi.visibility_range_end = 260.0
 	(self if rod == null else rod).add_child(mi)
+	Sluc.L.append(mi)
 	if pevny:
 		var cs = CollisionShape3D.new()
 		cs.shape = BoxShape3D.new()
@@ -141,10 +143,11 @@ func postav():
 	# odbocky k mistum
 	H._plocha(-254.5, 60.5, -245, 71.5, -0.012, hlina)
 	H._plocha(-260, -31, -224, -19, -0.03, hlina)
-	H._plocha(-238.5, 58, -216, 94, -0.012, beton)
 	_vrakoviste(hlina)
-	_benzinka()
-	_odpocivadlo()
+	H.stavby.skupina("benzinka", [self], func():
+		H._plocha(-238.5, 58, -216, 94, -0.012, beton)
+		_benzinka()
+		_odpocivadlo())
 	_derby(hlina)
 	_stromy()
 	_sipky()
@@ -196,7 +199,7 @@ const ODP = Rect2(-236, 8, 26, 49)        # odpocivadlo trolejbusu vedle benzink
 const ODP_X = [-232.0, -226.0, -220.0]    # tri prujezdna stani, jede se od Vrakoviste k benzince
 
 func na_odpocivadle(p):
-	return (ODP.has_point(Vector2(p.x, p.z)) or H.osada.ODP2.has_point(Vector2(p.x, p.z))) and p.y < 1.5
+	return H.stavby.na_odpocivadle(p)
 
 func _odpocivadlo():
 	var asf = H._mat("zem_asfalt", 0.25)
@@ -376,7 +379,7 @@ func _stromy():
 	H.mnoho("strom", T, 0.0)
 
 # ------------------------------------------------------------ ZASTAVKY A JIZDNI RADY
-const LINKY_Z = {"Květinová": [24], "U Komína": [24], "U Lomu": [24], "Velký kruhák": [24], "Nádraží": [1, 2, 3, 5, 6, 9, 11, 24, 90, 91], "Náves": [1, 3, 4, 5, 8, 9, 11], "Sídliště": [1, 3, 4, 5, 8, 10], "Továrna": [1, 2, 4, 6, 7, 8, 10, 24], "Činžáky": [2, 5, 7, 8, 10, 24], "Trolejbusová čtvrť": [2, 5, 7, 8, 10, 24], "Staré Město": [8, 9, 10, 11], "Baráčky": [9, 10, 11], "Bohumín, náves": [11], "Offroad": [6, 24], "Derby aréna": [6, 24], "Vrakoviště": [6, 24], "Nové sídliště": [7, 24], "Náměstí": [7, 24], "Jižní točna": [7, 24], "Benzinka": [24], "Vozovna": [24, 91, 94], "Kamenice, nádraží": [94], "Hradějčín, nádraží": [90, 91], "Hradějčín, sídliště": [90, 91], "Hradějčín, náměstí": [90, 91]}
+const LINKY_Z = {"Hlavní nádraží": [24, 90], "Květinová": [24], "U Komína": [24], "U Lomu": [24], "Velký kruhák": [24], "Nádraží": [1, 2, 3, 5, 6, 9, 11, 24, 90, 91], "Náves": [1, 3, 4, 5, 8, 10, 24], "Sídliště": [1, 3, 4, 5, 6, 8, 10, 24], "Továrna": [1, 2, 4, 6, 7, 24], "Činžáky": [2, 5, 7, 8, 10, 24], "Trolejbusová čtvrť": [2, 5, 7, 8, 10, 24], "Staré Město": [8, 9, 10, 11], "Baráčky": [9, 10, 11], "Bohumín, náves": [11], "Offroad": [6, 24], "Derby aréna": [6, 24], "Vrakoviště": [6, 24], "Nové sídliště": [7, 24], "Náměstí": [7, 24], "Jižní točna": [7, 24], "Benzinka": [24], "Vozovna": [24, 91, 94], "Kamenice, nádraží": [94], "Hradějčín, nádraží": [90, 91], "Hradějčín, sídliště": [90, 91], "Hradějčín, náměstí": [90, 91]}
 const CIL_L = {1: "TOVÁRNA", 2: "TROLEJBUSOVÁ ČTVRŤ", 3: "SÍDLIŠTĚ", 4: "NÁVES", 5: "NÁDRAŽÍ", 6: "VRAKOVIŠTĚ", 7: "JIŽNÍ TOČNA", 8: "STARÉ MĚSTO", 24: "BENZINKA", 9: "BARÁČKY", 10: "BARÁČKY", 11: "BOHUMÍN", 90: "HRADĚJČÍN", 91: "HRADĚJČÍN", 94: "VOZOVNA"}
 var vyv = []                  # jizdni rady linek 90 a 94, doplni se, az jsou znamy casy
 
@@ -470,7 +473,10 @@ func odjezdy(jm, ln):
 	var o = (s + ln * 7) % 20
 	return [o, o + 20, o + 40]
 
-func jizdni_rad(jm, tr):
+var smery = []                # napisy "smer Tovarna", od dne 14 se meni
+func jizdni_rad(jm, tr, nazev = ""):
+	if nazev == "":
+		nazev = jm
 	var u = Node3D.new()
 	u.transform = tr
 	add_child(u)
@@ -482,8 +488,8 @@ func jizdni_rad(jm, tr):
 		kvadr(Vector3(0.2, 1.05, z), Vector3(0.05, 2.1, 0.05), kov, false, 0.0, u)
 	kvadr(Vector3(0.2, 1.45, z0), Vector3(0.05, 1.2, w), H._barva(Color(0.08, 0.26, 0.5)), false, 0.0, u)
 	for st in [0.0, 1.0]:
-		var tit = _lab(u, "%s" % jm.to_upper(), Vector3(0.2 + (0.028 if st == 0.0 else -0.028), 1.98, z0), PI * 0.5 if st == 0.0 else -PI * 0.5, 0.075, Color.WHITE)
-		tit.pixel_size = minf(tit.pixel_size, w * 0.95 / maxf(1.0, ThemeDB.fallback_font.get_string_size(jm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x))
+		var tit = _lab(u, nazev.to_upper(), Vector3(0.2 + (0.028 if st == 0.0 else -0.028), 1.98, z0), PI * 0.5 if st == 0.0 else -PI * 0.5, 0.075, Color.WHITE)
+		tit.pixel_size = minf(tit.pixel_size, w * 0.95 / maxf(1.0, ThemeDB.fallback_font.get_string_size(nazev.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x))
 	for i in range(L.size()):
 		var z = z0 - w * 0.5 + 0.36 + i * 0.62
 		kvadr(Vector3(0.2, 1.4, z), Vector3(0.056, 1.02, 0.57), H._barva(Color(0.96, 0.95, 0.9)), false, 0.0, u)
@@ -495,15 +501,29 @@ func jizdni_rad(jm, tr):
 			var x = 0.2 + (0.031 if st == 0.0 else -0.031)
 			var ry = PI * 0.5 if st == 0.0 else -PI * 0.5
 			_lab(u, "LINKA %s" % H.vlaky.cis(L[i]), Vector3(x, 1.85, z), ry, 0.07, Color(0.65, 0.08, 0.05))
-			var sm = _lab(u, "směr " + CIL_L[L[i]].capitalize() + ((" (So–Ne nejede)" if jm in ["U Komína", "Nádraží", "U Lomu", "Offroad", "Derby aréna", "Vrakoviště", "Benzinka"] else " (So–Ne Vozovna)") if L[i] == 24 else ""), Vector3(x, 1.775, z), ry, 0.036, Color(0.1, 0.1, 0.1))
+			var sm = _lab(u, "směr " + CIL_L[L[i]].capitalize() + ((" (So–Ne nejede)" if jm in ["U Lomu", "Offroad", "Derby aréna", "Vrakoviště", "Benzinka"] else " (So–Ne Vozovna)") if L[i] == 24 else ""), Vector3(x, 1.775, z), ry, 0.036, Color(0.1, 0.1, 0.1))
 			sm.pixel_size = minf(sm.pixel_size, 0.53 / ThemeDB.fallback_font.get_string_size(H.mesto.text_lab(sm), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
+			if L[i] == 1:
+				smery.append(sm)
 			var ra = _lab(u, s.strip_edges(false, true) if L[i] < 90 else "", Vector3(x, 1.325, z), ry, 0.0345, Color(0.08, 0.08, 0.1))
-			if L[i] >= 90:
-				vyv.append([ra, jm, L[i], sm])
+			if L[i] >= 90 or L[i] <= 11:
+				vyv.append([ra, jm, L[i], sm, tr.origin])
 
 func vyvesky():
 	for q in vyv:
-		var R = H.vlaky.odjezdy_linky(q[2], q[1]).map(func(x): return fposmod(x[0], 1440.0))
+		var R = []
+		if q[2] <= 11:               # vyveska plati pro svou stranu silnice
+			var K = [100 + q[2], 200 + q[2]].filter(func(k): return H.vlaky.stavi_u(k, q[4]))
+			for k in K:
+				R.append_array(H.vlaky.odjezdy_linky(k, q[1], true).map(func(x): return fposmod(x[0], 1440.0)))
+			if K.is_empty():
+				_dej_text(q[0], "staví na\ndruhé straně\nsilnice")
+				q[0].pixel_size *= 1.5
+				continue
+			_dej_text(q[3], "směr " + " / ".join(K.map(func(k): return H.vlaky.spoje[k]["dest"].capitalize())))
+			q[3].pixel_size = 0.53 / maxf(330.0, ThemeDB.fallback_font.get_string_size(H.mesto.text_lab(q[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
+		else:
+			R = H.vlaky.odjezdy_linky(q[2], q[1]).map(func(x): return fposmod(x[0], 1440.0))
 		R.sort()
 		_dej_text(q[0], "\n".join(R.map(func(x): return H.vlaky.cas_text(x + 0.01))) if not R.is_empty() else "KONEČNÁ\npouze\nvýstup")
 		q[0].pixel_size *= 1.5
@@ -538,8 +558,8 @@ func _process(_d):
 		return
 	var k = cam.global_position
 	var nove = 0
-	for j in range(mini(80, labky.size())):
-		if labky.is_empty() or nove >= 5:
+	for j in range(mini(30 if H.easy else 80, labky.size())):
+		if labky.is_empty() or nove >= (1 if H.easy else 5):
 			return
 		labky_i = labky_i % labky.size()
 		var l = labky[labky_i][0]
@@ -627,7 +647,7 @@ func priprav_sit():
 			sit.connect_points(n - 1, z)
 		ko2.append([z, n - 1])
 	var nr = H.osada.osy.size()
-	for q in [[6, 0, kon[4]], [6, 1, ko2[nr + 5]], [7, 0, ko2[nr + 5]], [7, 1, ko2[0]], [0, 0, kon[5]], [0, 1, ko2[nr]], [1, 0, ko2[nr]], [1, 1, ko2[nr + 1]], [2, 0, ko2[nr]], [2, 1, [kon[8][1] + 1, ko2[0][0] - 1]], [3, 0, [kon[8][1] + 1, ko2[0][0] - 1]], [3, 1, ko2[nr + 2]], [4, 0, kon[7]], [4, 1, ko2[nr + 3]], [5, 0, [kon[8][1] + 1, ko2[0][0] - 1]], [5, 1, ko2[nr + 4]]]:
+	for q in [[8, 0, ko2[2]], [8, 1, ko2[2]], [6, 0, kon[4]], [6, 1, ko2[nr + 5]], [7, 0, ko2[nr + 5]], [7, 1, ko2[0]], [0, 0, kon[5]], [0, 1, ko2[nr]], [1, 0, ko2[nr]], [1, 1, ko2[nr + 1]], [2, 0, ko2[nr]], [2, 1, [kon[8][1] + 1, ko2[0][0] - 1]], [3, 0, [kon[8][1] + 1, ko2[0][0] - 1]], [3, 1, ko2[nr + 2]], [4, 0, kon[7]], [4, 1, ko2[nr + 3]], [5, 0, [kon[8][1] + 1, ko2[0][0] - 1]], [5, 1, ko2[nr + 4]]]:
 		var b = ko2[q[0]][q[1]]
 		sit.connect_points(b, _uzel(sit.get_point_position(b), q[2]))
 	for x in range(124, 152, 4):      # spolecne ulice okruhu ctvrti
@@ -646,6 +666,30 @@ func priprav_sit():
 		sit.add_point(n, Vector2(q.x, q.z))
 		sit.connect_points(n, _uzel(Vector2(q.x, q.z), kon[a[1]] if a[1] >= 0 else [kon[8][1] + 1, n - 1]))
 		n += 1
+	silnice_sit(H.stavby.silnice)
+
+var sil_uz = []              # uzly nove silnice pred hlavnim nadrazim
+func silnice_sit(n):
+	if sit.get_point_count() == 0:
+		return
+	# do dne 14 je silnice zavrena, sipky po ni nesmi vest
+	if sil_uz.is_empty():
+		var id = 0
+		for i in sit.get_point_ids():
+			id = maxi(id, i + 1)
+		var L = H.vlaky._oblouky([[-75, 36, 0], [-75, -60, 13], [112, -60, 0]])
+		var R = H.vlaky.rovnomerne(L, 3.0, false)
+		var a = sit.get_closest_point(Vector2(-75, 40))
+		var b = sit.get_closest_point(Vector2(121, -56))
+		for i in range(R.size()):
+			sit.add_point(id + i, R[i])
+			sil_uz.append(id + i)
+			if i > 0:
+				sit.connect_points(id + i - 1, id + i)
+		sit.connect_points(sil_uz[0], a)
+		sit.connect_points(sil_uz[-1], b)
+	for i in sil_uz:
+		sit.set_point_disabled(i, not n)
 
 func _uzel(q, r):
 	var m = 1e9
@@ -746,6 +790,7 @@ func _l_zastavky(v):
 		var z : Variant = _zast(j)
 		return z != null and not H.uzav.zrusena(j) and (v.druh != "trolejbus" or v.bat_pohon or H.trolej_blizko(z["p"]) < 14.0))
 
+var l_dojezd = false         # jede se teprve na prvni zastavku
 func _linka_krok():
 	var v = H.v_aute
 	if not l_zap or v == null or v.druh == "auto" or v.mimo():
@@ -756,8 +801,18 @@ func _linka_krok():
 		l_klic = kl
 		var L = _l_zastavky(v)
 		l_cil = ""
+		l_dojezd = false
 		var m = 1e9
-		for j in L:
+		if v.has_meta("l_kam") and v.get_meta("l_kam")[0] == v.linka and v.get_meta("l_kam")[1] == H.vlaky.den and v.get_meta("l_kam")[2] in L:
+			l_cil = v.get_meta("l_kam")[2]          # vystoupil jsem uprostred linky a zase nastoupil
+			l_dojezd = v.get_meta("l_kam")[3]
+		elif v.cislo() == "24" and not v.led["vlastni"] and not H.trasa_plati() and not L.is_empty():
+			if v.zpatky:
+				v.otoc_linku()
+				L = _l_zastavky(v)
+			l_cil = L[0]                     # linka 24 zacina u Velkeho kruhaku, ven se jede bez cestujicich
+			l_dojezd = true
+		for j in (L if l_cil == "" else []):
 			var s = _zast_blizko(j, v.global_position)["p"] - v.global_position
 			var d = s.length() * (1.0 if s.length() < 13.0 or s.dot(-v.global_basis.z) > -4.0 else 2.0)
 			if d < m:
@@ -767,9 +822,10 @@ func _linka_krok():
 		l_obs = false
 		nav_t = 0.0
 		if l_cil != "":
-			H.zprava(("Linka %s: " % v.cislo() if v.cislo() != "" else "") + "jeď podle zelených šipek na zastávku " + l_cil, 5.0)
+			H.zprava(("Linka %s: " % v.cislo() if v.cislo() != "" else "") + "jeď podle zelených šipek na zastávku " + H.stavby.nazev(l_cil) + (". Tam linka začíná." if l_dojezd else ""), 5.0)
 	if l_cil == "":
 		return
+	v.set_meta("l_kam", [v.linka, H.vlaky.den, l_cil, l_dojezd])
 	var d = v.global_position.distance_to(_zast_blizko(l_cil, v.global_position)["p"])
 	if d < 13.0:
 		if not l_u:
@@ -787,6 +843,7 @@ func _l_dalsi(v):
 		H.zprava("Zastávku %s jsi projel" % l_cil, 3.0)
 	l_u = false
 	l_obs = false
+	l_dojezd = false
 	nav_t = 0.0
 	var L = _l_zastavky(v)
 	var i = L.find(l_cil)
@@ -798,11 +855,58 @@ func _l_dalsi(v):
 			l_cil = L[0]
 			return
 		v.otoc_linku()
-		l_cil = L[i - 1]
-		H.zprava("Konečná! Jedeš zpátky, směr %s. Další zastávka: %s" % [L[0], l_cil], 5.0)
+		var Z = _l_zastavky(v)       # zpatky muze linka jet jinudy
+		var k = Z.find(l_cil)
+		l_cil = Z[k + 1] if k >= 0 and k + 1 < Z.size() else L[i - 1]
+		H.zprava("Konečná! Jedeš zpátky, směr %s. Další zastávka: %s" % [H.stavby.nazev(Z[-1]), l_cil], 5.0)
 		return
 	l_cil = L[i + 1]
 	H.zprava("Další zastávka: " + l_cil, 3.5)
+
+# Ve voze se cesta vybere jednou a pak se drzi. Kdyby se hledala porad znovu, u krizovatky a na kruhaku
+# by si ji sipky rozmyslely a vodily by dokola. Nova cesta je az pri novem cili, nebo kdyz z ni sjedu.
+var nav_kl = ""
+var nav_mimo = 0
+var nav_zad = Vector2.ZERO
+
+func _drz_cestu(ct, p):
+	var kl = "%s|%d|%s|%s" % [ct, H.v_aute.get_instance_id(), cile.is_empty(), H.v_aute.bat_pohon]
+	if kl == nav_kl and nav_cesta.size() > 1:
+		# kde na ceste jsem: hleda se jen kousek dopredu, co je za mnou, se zahodi
+		var m = 1e9
+		var kde = 0
+		var ujeto = 0.0
+		var C = [nav_zad] + Array(nav_cesta)      # nav_zad = bod, ktery uz mam za sebou
+		for i in range(C.size() - 1):
+			var d = Geometry2D.get_closest_point_to_segment(p, C[i], C[i + 1]).distance_to(p)
+			if d < m - 0.01:
+				m = d
+				kde = i
+			ujeto += (p if i == 0 else C[i]).distance_to(C[i + 1])
+			if ujeto > 45.0:
+				break
+		nav_mimo = nav_mimo + 1 if m > 13.0 else 0
+		if nav_mimo < 3:
+			for i in range(mini(kde, nav_cesta.size() - 1)):
+				nav_zad = nav_cesta[0]
+				nav_cesta.remove_at(0)
+			return
+	nav_mimo = 0
+	nav_kl = kl
+	nav_zad = p
+	for k in range(2):
+		var z = _zast(ct)
+		var c = Vector2(z["p"].x, z["p"].z)
+		nav_cesta = _cesta(p, c)
+		nav_cesta.append(c)
+		var s = strana.get(ct, 0)
+		if k == 0:
+			_vyber_stranu(ct)
+		if strana.get(ct, 0) == s:
+			break
+	while nav_cesta.size() > 2 and p.distance_to(nav_cesta[1]) < nav_cesta[0].distance_to(nav_cesta[1]) + 1.0:
+		nav_zad = nav_cesta[0]
+		nav_cesta.remove_at(0)
 
 func _cesta(p, c):
 	# cesta po silnici; dlouhy vuz se neotaci na miste a bez baterie musi zustat pod trolejemi
@@ -860,14 +964,17 @@ func _navigace(delta):
 		return
 	nav_t -= delta
 	if nav_t <= 0.0:
-		nav_t = 0.6
-		nav_cesta = _cesta(p, c)
-		nav_cesta.append(c)
-		if H.v_aute != null:
-			_vyber_stranu(ct)
-		# zacatek cesty, ktery uz mam za sebou, se preskoci
-		while nav_cesta.size() > 2 and p.distance_to(nav_cesta[1]) < nav_cesta[0].distance_to(nav_cesta[1]) + 1.0:
-			nav_cesta.remove_at(0)
+		nav_t = 0.3
+		if H.v_aute == null:
+			nav_cesta = _cesta(p, c)
+			nav_cesta.append(c)
+			nav_kl = ""
+			while nav_cesta.size() > 2 and p.distance_to(nav_cesta[1]) < nav_cesta[0].distance_to(nav_cesta[1]) + 1.0:
+				nav_cesta.remove_at(0)
+		else:
+			_drz_cestu(ct, p)
+			z = _zast(ct)
+			c = Vector2(z["p"].x, z["p"].z)
 		nav_m = p.distance_to(nav_cesta[0])
 		for i in range(nav_cesta.size() - 1):
 			nav_m += nav_cesta[i].distance_to(nav_cesta[i + 1])
@@ -1281,8 +1388,7 @@ func u_pumpy() -> Variant:
 				v = H.vozy[m]
 	if v == null or v.druh == "trolejbus" or absf(v.rychlost()) > 0.8:
 		return null
-	var o = v.global_position - PUMPA
-	return v if o.x > -13.5 and o.x < 0.0 and absf(o.z) < 10.0 else null
+	return v if H.stavby.v_pumpe(v.global_position) else null
 
 func _tankuj(v, delta):
 	var litr = delta * 6.0
@@ -1471,18 +1577,18 @@ func _co():
 		return vl
 	if H.v_aute == null:
 		var p = H.hrac.global_position
-		if p.distance_to(BAZAR + Vector3(0, 0, 3)) < 4.5 or p.distance_to(PUMPA + Vector3(0.4, 0, 0)) < 3.4:
+		if p.distance_to(BAZAR + Vector3(0, 0, 3)) < 4.5 or H.stavby.v_obchode(p):
 			return "obchod"
 		var dm = H.kraj.co()
 		if dm != "":
 			return dm
-		if p.distance_to(H.stare.PULT) < 2.6:
+		if p.distance_to(H.stavby.pult()) < 2.6:
 			return "potraviny"
 		if H.kam.u_me() != null:
 			return "kamarad"
 		if H.osada.co() != "":
 			return "cizi"
-		if p.distance_to(Vector3(-212.2, 0, 31)) < 2.6:
+		if H.stavby.u_prestavky(p):
 			return "prestavka"
 		return "tank" if u_pumpy() != null else ""
 	if v_lisu():
@@ -1520,7 +1626,7 @@ func krok(delta, m):
 	hud.videt("misto", k != "" and H.prevraceny_vuz() == null and H.horici_vuz() == null)
 	if k != "":
 		var v = u_pumpy()
-		hud.text("misto", {"kamarad": H.kam.popis(H.kam.u_me()) if H.kam.u_me() != null else "", "cizi": "OTEVŘÍT DVEŘE", "potraviny": "NAKUPOVAT", "prestavka": "PŘESTÁVKA\n20 minut", "domu": "JÍT SPÁT\n(budík %s)" % H.vlaky.cas_text(H.tel.budik), "lednice": "LEDNICE\nněco sníst", "sprcha": "SPRCHA", "gauc": "GAUČ A TELEVIZE\n30 minut", "vlak_sed": "SEDNOUT SI", "vlak90": _nastup_popis(), "vlak90ven": "VYSTOUPIT", "vlak": "NASTOUPIT DO VLAKU\n40 Kč", "vlak_ven": "VYSTOUPIT Z VLAKU", "vlak_znam": "ZASTAVIT NA ZNAMENÍ", "obchod": "BAZAR DÍLŮ", "derby": "START DERBY", "myt": "UMÝT VŮZ (100 Kč)", "lis": "DRŽ: SLISOVAT VŮZ", "tank": "" if v == null else ("VYPNI MOTOR A TANKUJ" if v.bezi else "DRŽ: TANKOVAT  %d %%" % int(v.palivo))}[k])
+		hud.text("misto", {"kamarad": H.kam.popis(H.kam.u_me()) if H.kam.u_me() != null else "", "cizi": "OTEVŘÍT DVEŘE", "potraviny": "NAKUPOVAT", "prestavka": "PŘESTÁVKA\n20 minut", "domu": "JÍT SPÁT\n(budík %s)" % H.vlaky.cas_text(H.tel.budik), "lednice": "LEDNICE\nněco sníst", "sprcha": "SPRCHA", "gauc": "GAUČ A TELEVIZE\n30 minut", "vlak_sed": "SEDNOUT SI", "vlak90": _nastup_popis(), "vlak90ven": "VYSTOUPIT", "vlak_tram": "NASTOUPIT DO TRAMVAJE\n20 Kč", "vlak_tramven": "VYSTOUPIT", "vlak": "NASTOUPIT DO VLAKU\n40 Kč", "vlak_ven": "VYSTOUPIT Z VLAKU", "vlak_znam": "ZASTAVIT NA ZNAMENÍ", "obchod": "BAZAR DÍLŮ", "derby": "START DERBY", "myt": "UMÝT VŮZ (100 Kč)", "lis": "DRŽ: SLISOVAT VŮZ", "tank": "" if v == null else ("VYPNI MOTOR A TANKUJ" if v.bezi else "DRŽ: TANKOVAT  %d %%" % int(v.palivo))}[k])
 	var dr = hud.drzi("misto") or Input.is_physical_key_pressed(KEY_T)
 	drzeni = drzeni + delta if dr and k == "lis" else 0.0
 	if drzeni > 1.2:

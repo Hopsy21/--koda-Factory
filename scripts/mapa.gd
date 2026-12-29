@@ -82,6 +82,8 @@ func _draw():
 		draw_polyline(sv, Color(0.08, 0.08, 0.1), 5.0 if velka else 3.5)
 		draw_polyline(sv, Color(0.85, 0.85, 0.85), 1.5)
 	for v in W.vlaky:
+		if v.get("skr", false):
+			continue
 		var bv = {"r": Color(0.2, 0.75, 1.0), "os": Color(1, 0.9, 0.15), "tur": Color(1, 0.35, 0.35), "sys": Color(1, 0.2, 0.75), "rs": Color(0.2, 0.75, 1.0), "oss": Color(1, 0.9, 0.15)}[v["typ"]]
 		for q in [v["pul"] * 0.5, -v["pul"] * 0.5]:
 			draw_circle(bod(W.poloha(v, q)), 7.0 if velka else 4.5, Color(1, 0, 0) if v["stav"] == "vrak" else bv)

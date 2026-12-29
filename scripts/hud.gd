@@ -33,13 +33,27 @@ var sez_str = 0
 var sez_aux = null
 var sez_tit = ""
 const Mapa = preload("res://scripts/mapa.gd")
+const Knof = preload("res://scripts/knof.gd")
+const Budik = preload("res://scripts/budik.gd")
+const Podklad = preload("res://scripts/podklad.gd")
+var pismo: Font = null       # Barlow, pripomina dopravni znacky
+var vzhled: Theme = null
+var kn = {}                  # jmeno tlacitka -> kresleny knoflik
+var nav_k = null
+var nav_p = null
+
+func _pismo():
+	pismo = load("res://fonts/barlow.woff2")
+	pismo.fallbacks = [load("res://fonts/barlow_ext.woff2"), ThemeDB.fallback_font]
+	vzhled = Theme.new()
+	vzhled.default_font = pismo
 
 func styl(c, r = 16):
 	var s = StyleBoxFlat.new()
 	s.bg_color = c
 	s.set_corner_radius_all(r)
-	s.set_border_width_all(2)
-	s.border_color = Color(1, 1, 1, 0.28)
+	s.set_border_width_all(1)
+	s.border_color = Color(1, 1, 1, 0.1)
 	return s
 
 func popis(rod, vel, kotva, pos, sirka, zar = 1):
@@ -64,12 +78,16 @@ func skupina(nm):
 	var c = Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not nm in ["telefon", "rek", "pdf"]:
+		c.theme = vzhled
 	add_child(c)
 	skup[nm] = c
 	return c
 
 func tlac(sk, nm, text, kotva, pos, vel, fn = null, barva = Color(0.08, 0.12, 0.11, 0.66), pismo = 22):
 	var p = Panel.new()
+	if sk in ["menu", "seznam", "garaz", "mapa", "led", "hlaseni", "trasa", "dilna"]:
+		barva = _klid(barva) if sk != "garaz" else Color(0.15, 0.18, 0.2, 0.95)
 	p.add_theme_stylebox_override("panel", styl(barva))
 	p.anchor_left = kotva.x
 	p.anchor_right = kotva.x
@@ -93,6 +111,16 @@ func tlac(sk, nm, text, kotva, pos, vel, fn = null, barva = Color(0.08, 0.12, 0.
 	tl[nm] = {"u": p, "l": l, "je": false, "fn": fn, "barva": barva}
 	return p
 
+func _klid(b):
+	# v nabidkach jen tri barvy: zelena = potvrdit, cervena = smazat a zavrit, ostatni bridlicove
+	if b.s < 0.3:
+		return b
+	if b.h > 0.22 and b.h < 0.46 and b.v > 0.4:
+		return Color(0.13, 0.44, 0.25, b.a)
+	if (b.h < 0.045 or b.h > 0.95) and b.g < 0.11:
+		return Color(0.42, 0.13, 0.1, b.a)
+	return Color(0.15, 0.18, 0.2, b.a)
+
 func sipka(nm, uhel):
 	var p = Polygon2D.new()
 	p.polygon = PackedVector2Array([Vector2(-26, 24), Vector2(0, -30), Vector2(26, 24), Vector2(0, 12)])
@@ -115,6 +143,7 @@ func drzi(nm):
 func priprav(hra):
 	H = hra
 	layer = 5
+	_pismo()
 	var A = Vector2(0, 0)
 	var B = Vector2(1, 0)
 	var C = Vector2(0, 1)
@@ -150,6 +179,7 @@ func priprav(hra):
 	tlac("chuze", "demont", "DEMONTOVAT", D, Vector2(-290, -250), Vector2(260, 84), H.demontuj, Color(0.45, 0.2, 0.08, 0.8), 22)
 	tlac("chuze", "ridit", "SEDNOUT ZA VOLANT", D, Vector2(-290, -350), Vector2(260, 84), H.sednout, Color(0.08, 0.28, 0.5, 0.85), 22)
 	tlac("chuze", "beh", "BĚH", C, Vector2(275, -130), Vector2(110, 80))
+	tlac("chuze", "skok", "SKOK", D, Vector2(-410, -310), Vector2(110, 110), H.skoc, Color(0.08, 0.28, 0.5, 0.8), 22)
 	tlac("chuze", "zamek", "", D, Vector2(-290, -540), Vector2(260, 78), H.zamkni, Color(0.35, 0.3, 0.05, 0.9), 22)
 	tlac("chuze", "batoh", "BATOH", C, Vector2(395, -130), Vector2(120, 80), H.stare.batoh_ukaz, Color(0.42, 0.24, 0.02, 0.85), 18)
 	tlac("chuze", "otoc_ch", "OTOČIT NA KOLA", D, Vector2(-290, -450), Vector2(260, 84), H.otoc_na_kola, Color(0.6, 0.12, 0.05, 0.9), 22)
@@ -217,6 +247,7 @@ func priprav(hra):
 	mm.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mm.priprav(H, false)
 	minimapa.add_child(mm)
+	_hrac_ui()
 	# --- dilna (panel u stani)
 	var y = 66
 	for x in [["postav", "POSTAVIT / OPRAVIT VŠE", H.oprav], ["rozeber", "ROZEBRAT NA DÍLY", H.rozeber], ["barva", "PŘELAKOVAT", H.barva], ["pohon", "POHON", H.pohon], ["sklad", "SKLAD DÍLŮ", H.mesto.sklad_panel]]:
@@ -296,6 +327,7 @@ func priprav(hra):
 	skup["trasa"].visible = false
 	tlac("chuze", "hasit", "DRŽ: HASIT", Vector2(0.5, 1), Vector2(-150, -190), Vector2(300, 100), null, Color(0.75, 0.1, 0.05, 0.95), 28)
 	tlac("dilna", "jiny", "JINÝ VŮZ…", A, Vector2(24, y), Vector2(250, 56), H.garaz, Color(0.6, 0.36, 0.04, 0.92), 20)
+	_siroke("hasit", "", "vystraha")
 	# --- menu
 	var poz = _menu_priprav()
 	H.rek.hud_priprav(self)
@@ -346,7 +378,7 @@ func priprav(hra):
 			tlac("garaz", "g_" + t, "", S, Vector2(-610 + (gi % 4) * 308, gy + (gi / 4) * 88), Vector2(298, 80), H.vyber_vuz.bind(t), r[2], 18)
 			gi += 1
 		gy += ((gi - 1) / 4 + 1) * 88 + 6
-	tlac("garaz", "g_zpet", "ZPĚT", S, Vector2(-150, 612), Vector2(300, 74), H.garaz_zpet, Color(0.2, 0.22, 0.24, 0.95), 24)
+	tlac("garaz", "g_zpet", "ZPĚT", S, Vector2(314, 612), Vector2(298, 74), H.garaz_zpet, Color(0.2, 0.22, 0.24, 0.95), 24)
 	skup["garaz"].visible = false
 
 # ------------------------------------------------------------ HLAVNI MENU: vlevo rozcestnik, vpravo stranka
@@ -393,6 +425,7 @@ func _menu_priprav():
 	m_dnes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nd.text = "DNES"
 	m_veci["uvod"] = [nd, m_dnes]
+	tlac("menu", "pad", "MINULE HRA SPADLA: UKÁZAT ZPRÁVU", P, Vector2(100, -330), Vector2(490, 52), func(): H.denik.ukaz(), Color(0.55, 0.2, 0.08, 0.97), 20)
 	# VOZY
 	nd = popis(g, 32, P, Vector2(-214, -326), 800, 0)
 	nd.text = "VOZY V HALÁCH"
@@ -509,6 +542,7 @@ func menu_strana(s):
 	if s == "hry":
 		hra_jistota = ""
 		hry_popis()
+	videt("pad", s == "uvod" and H.denik != null and H.denik.spadla)
 	menu_dnes()
 	if H.sez.hotovo or s == "nast":
 		H.sez.popis()
@@ -520,6 +554,7 @@ func menu_dnes():
 	var W = H.vlaky
 	var T = ["%s, den %d, %s" % [H.tel.den_jm(W.den).capitalize(), W.den, W.cas_text()], "Peníze: %d Kč" % H.mesto.penize]
 	T.append("Máš volno." if H.tel.volno(W.den) else "Směna od 6:00 do 20:00.")
+	T.append("Výplata: " + H.vyp.stav() + ".")
 	T.append("Linka 24 jede jen k Vozovně (víkend)." if W.vikend() else "Linka 24 jede z Velkého kruháku až k Benzince.")
 	T.append("Roční období: " + H.sez.JM[H.sez.jaka()].to_lower() + (", podle data v telefonu" if H.sez.volba == 0 else ""))
 	T.append("")
@@ -711,16 +746,244 @@ func zprava(s, cas = 3.5):
 	if H.stavby != null:
 		s = H.stavby.nazev(s)
 	hlaska.text = s
-	hlaska.add_theme_font_size_override("font_size", 25 if s.length() < 110 else 20)
+	hlaska.add_theme_font_size_override("font_size", 23 if s.length() < 110 else 19)
 	hl_t = cas
+
+# ------------------------------------------------------------ OVLADANI HRACE (chuze a jizda)
+func _umisti(u, kotva, pos, vel):
+	u.anchor_left = kotva.x
+	u.anchor_right = kotva.x
+	u.anchor_top = kotva.y
+	u.anchor_bottom = kotva.y
+	u.offset_left = pos.x
+	u.offset_top = pos.y
+	u.offset_right = pos.x + vel.x
+	u.offset_bottom = pos.y + vel.y
+
+func _kresli(nm, ik, druh, barva):
+	var u = tl[nm]["u"]
+	u.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var k = Knof.new()
+	k.ik = ik
+	k.druh = druh
+	k.barva_sv = barva
+	k.F = pismo
+	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k.set_anchors_preset(Control.PRESET_FULL_RECT)
+	u.add_child(k)
+	u.move_child(k, 0)
+	kn[nm] = k
+	return k
+
+func _kulate(nm, ik, kotva, pos, vel, barva = Knof.JANTAR, pis = ""):
+	_umisti(tl[nm]["u"], kotva, pos, Vector2(vel, vel))
+	tl[nm]["l"].visible = false
+	for x in tl[nm]["u"].get_children():
+		if x is Polygon2D:
+			x.visible = false
+	_kresli(nm, ik, "kolo", barva).pis = pis
+
+func _siroke(nm, ik, druh = "siroke"):
+	_kresli(nm, ik, druh, Knof.JANTAR)
+	var l = tl[nm]["l"]
+	l.offset_left = 62.0 if ik != "" else 10.0
+	l.offset_right = -10.0
+	l.add_theme_color_override("font_color", Color(0.1, 0.08, 0.04) if druh == "hlavni" else Knof.BILA)
+
+func _podloz(l, prouzek = null):
+	l.add_theme_constant_override("outline_size", 0)
+	l.add_theme_color_override("font_color", Knof.BILA)
+	var p = Podklad.new()
+	p.prouzek = prouzek
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.add_child(p)
+	return p
+
+func _hrac_ui():
+	var A = Vector2(0, 0)
+	var B = Vector2(1, 0)
+	var C = Vector2(0, 1)
+	var D = Vector2(1, 1)
+	var S = Vector2(0.5, 0)
+	var M = Vector2(0.5, 1)
+	# --- vlevo nahore: cas a penize, pod nimi mapka a telefon
+	var pr = Panel.new()
+	var ps = styl(Knof.TMA, 12)
+	ps.set_border_width_all(0)
+	pr.add_theme_stylebox_override("panel", ps)
+	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_umisti(pr, A, Vector2(24, 14), Vector2(204, 40))
+	skup["spol"].add_child(pr)
+	for q in [[cas_l, Vector2(38, 17), 0, Knof.BILA, 24], [penize_l, Vector2(96, 19), 2, Knof.JANTAR, 22]]:
+		_umisti(q[0], A, q[1], Vector2(80 if q[2] == 0 else 118, 34))
+		q[0].horizontal_alignment = q[2]
+		q[0].add_theme_constant_override("outline_size", 0)
+		q[0].add_theme_color_override("font_color", q[3])
+		q[0].add_theme_font_size_override("font_size", q[4])
+		q[0].move_to_front()
+	_umisti(minimapa, A, Vector2(24, 60), Vector2(204, 186))
+	minimapa.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var mm = minimapa.get_child(1)
+	mm.offset_left = 4
+	mm.offset_top = 4
+	mm.offset_right = -4
+	mm.offset_bottom = -4
+	var ram = Panel.new()
+	var rs = styl(Color.WHITE, 11)
+	rs.draw_center = false
+	rs.set_border_width_all(5)
+	rs.border_color = Color(0.055, 0.065, 0.075, 0.92)
+	ram.add_theme_stylebox_override("panel", rs)
+	ram.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ram.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimapa.add_child(ram)
+	_kulate("telefon", "telefon", A, Vector2(286, 74), 78)
+	# --- vpravo nahore
+	_kulate("menu", "menu", B, Vector2(-102, 16), 78)
+	_kulate("navig", "spendlik", B, Vector2(-192, 16), 78, Knof.ZELENA)
+	_kulate("vystup", "ven", B, Vector2(-102, 108), 78, Knof.JANTAR, "VYSTOUPIT")
+	_kulate("kamera", "kamera", B, Vector2(-192, 108), 78)
+	# --- chuze
+	for q in [[joy_kruh, 100.0, Color(0.055, 0.065, 0.075, 0.3), 0.34], [joy_knof, 45.0, Color(Knof.BILA, 0.75), 0.0]]:
+		q[0].add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		q[0].draw.connect(func():
+			q[0].draw_circle(Vector2(q[1], q[1]), q[1], q[2], true, -1.0, true)
+			if q[3] > 0.0:
+				q[0].draw_arc(Vector2(q[1], q[1]), q[1] - 2.0, 0, TAU, 64, Color(Knof.BILA, q[3]), 3.0, true))
+	_kulate("beh", "beh", C, Vector2(268, -138), 92)
+	_kulate("batoh", "batoh", C, Vector2(376, -134), 84)
+	_kulate("skok", "skok", D, Vector2(-406, -306), 104)
+	_kulate("zamek", "zamceno", B, Vector2(-102, 108), 78)
+	_umisti(tl["akce"]["u"], D, Vector2(-290, -142), Vector2(264, 108))
+	_umisti(tl["demont"]["u"], D, Vector2(-290, -232), Vector2(264, 78))
+	_umisti(tl["ridit"]["u"], D, Vector2(-290, -322), Vector2(264, 78))
+	_siroke("akce", "", "hlavni")
+	_siroke("demont", "klic")
+	_siroke("ridit", "volant")
+	_siroke("otoc_ch", "", "vystraha")
+	_siroke("otoc_j", "", "vystraha")
+	_siroke("misto", "", "hlavni")
+	_siroke("vlozit", "", "hlavni")
+	_siroke("nalozit", "")
+	_siroke("hovor", "")
+	zam.text = ""
+	var kr = Control.new()
+	kr.draw.connect(func():
+		var cil = zam.modulate.r < 0.8
+		kr.draw_circle(Vector2(20, 24), 3.4, Color(0, 0, 0, 0.45), true, -1.0, true)
+		kr.draw_circle(Vector2(20, 24), 2.4, Color.WHITE, true, -1.0, true)
+		if cil:
+			kr.draw_arc(Vector2(20, 24), 13.0, 0, TAU, 32, Color.WHITE, 2.5, true))
+	kr.set_meta("cil", false)
+	zam.add_child(kr)
+	nav_k = kr
+	# --- jizda
+	_kulate("vlevo", "vlevo", C, Vector2(26, -166), 140)
+	_kulate("vpravo", "vpravo", C, Vector2(186, -166), 140)
+	var x = 28
+	for q in [["blik_l", "blik_l", Knof.ZELENA], ["svetla", "svetla", Knof.MODRA], ["blik_p", "blik_p", Knof.ZELENA], ["klakson", "klakson", Knof.JANTAR]]:
+		_kulate(q[0], q[1], C, Vector2(x, -258), 74, q[2])
+		x += 86
+	x = 28
+	for q in [["dvere", "dvere", Knof.JANTAR], ["zadni", "dvere", Knof.JANTAR], ["hlasit", "hlaseni", Knof.JANTAR], ["navic", "linka", Knof.JANTAR], ["led_ed", "cedule", Knof.JANTAR], ["vyzvi", "listek", Knof.CERVENA]]:
+		_kulate(q[0], q[1], C, Vector2(x, -364), 74, q[2])
+		x += 86
+	_kulate("start", "zapal", D, Vector2(-130, -348), 82)
+	_kulate("rucka", "rucka", D, Vector2(-278, -292), 82, Knof.CERVENA)
+	for q in [["nahoru", Vector2(-148, -238), Vector2(118, 212), "PLYN", Knof.ZELENA], ["dolu", Vector2(-306, -180), Vector2(140, 154), "BRZDA", Knof.CERVENA]]:
+		_kulate(q[0], "", D, q[1], 100, q[4], q[3])
+		_umisti(tl[q[0]]["u"], D, q[1], q[2])
+		kn[q[0]].druh = "pedal"
+	rychl.modulate.a = 0.0
+	stop.modulate.a = 0.0
+	var bu = Budik.new()
+	bu.F = pismo
+	bu.zdroj = rychl
+	bu.stop = stop
+	bu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_umisti(bu, M, Vector2(-300, -88), Vector2(600, 70))
+	skup["jizda"].add_child(bu)
+	# --- texty nahore uprostred
+	_umisti(napis2, A, Vector2(252, 17), Vector2(420, 30))
+	_podloz(napis2)
+	_umisti(napis, S, Vector2(-380, 60), Vector2(760, 34))
+	_podloz(napis)
+	_umisti(nav_l, S, Vector2(-380, 112), Vector2(760, 32))
+	nav_p = _podloz(nav_l)
+	nav_p.vlevo = 44.0
+	nav_s.color = Knof.ZELENA
+	nav_s.scale = Vector2(0.52, 0.52)
+	nav_s.get_parent().offset_top = 128
+	nav_s.get_parent().move_to_front()
+	_umisti(hlaska, S, Vector2(-280, 166), Vector2(560, 38))
+	_podloz(hlaska, Knof.JANTAR)
+
+func _hrac_stav():
+	# kontrolky a popisky podle toho, co se prave deje
+	var v = H.v_aute
+	for nm in kn:
+		var u = tl[nm]["u"]
+		if not u.is_visible_in_tree():
+			continue
+		var k = kn[nm]
+		var t = tl[nm]["l"].text
+		var sv = u.self_modulate != Color.WHITE
+		var p = k.pis
+		match nm:
+			"dvere":
+				k.ik = "okno" if t == "OKNA" else "dvere"
+				p = "OKNA" if t == "OKNA" else "PŘEDNÍ"
+				sv = t.begins_with("ZAVŘÍT")
+			"zadni":
+				p = "ZADNÍ"
+				k.barva_sv = Knof.CERVENA if sv else Knof.JANTAR
+				sv = sv or t.begins_with("ZAVŘÍT")
+			"navic":
+				k.ik = "linka" if t == "LINKA" else "stresni"
+				p = "LINKA" if t == "LINKA" else "STŘECHA"
+			"led_ed":
+				p = "LED" if t.ends_with("LED") else "CEDULE"
+			"hlasit":
+				p = "HLÁŠENÍ"
+			"vyzvi":
+				p = "VYZVAT"
+				sv = true
+			"start":
+				p = t
+				sv = t == "VYPNOUT"
+				k.barva_sv = Knof.ZELENA
+			"zamek":
+				k.ik = "zamceno" if t == "ODEMKNOUT" else "odemceno"
+				p = t
+			"batoh":
+				p = "BATOH"
+			"telefon":
+				var i = t.find("●")
+				var vola = t.begins_with("VOLÁ")
+				sv = i >= 0 or vola
+				k.barva_sv = Knof.ZELENA if vola else Knof.JANTAR
+				p = "VOLÁ ŠÉF" if vola else ("nové: " + t.substr(i + 1) if i >= 0 else "")
+			"blik_l", "blik_p":
+				sv = v != null and v.blik == (-1 if nm == "blik_l" else 1) and fmod(v.t, 0.8) < 0.4
+			"navig":
+				sv = nav_s.visible
+		k.nastav(sv, tl[nm]["je"], p)
+	var c = zam.modulate.r < 0.8
+	if nav_k.get_meta("cil") != c:
+		nav_k.set_meta("cil", c)
+		nav_k.queue_redraw()
+	if nav_s.visible:
+		nav_s.position.x = -nav_p.sirka * 0.5 - 26.0
 
 func _process(delta):
 	hl_t -= delta
 	hlaska.visible = hl_t > 0.0
+	_hrac_stav()
 	for nm in tl:
 		if tl[nm]["je"] != tl[nm].get("jm", false):
 			tl[nm]["jm"] = tl[nm]["je"]
-			tl[nm]["u"].modulate = Color(1.6, 1.6, 1.6) if tl[nm]["je"] else Color.WHITE
+			if not kn.has(nm):
+				tl[nm]["u"].modulate = Color(1.6, 1.6, 1.6) if tl[nm]["je"] else Color.WHITE
 
 func _co_je(p):
 	var v = tl.keys()

@@ -3,7 +3,7 @@
 # Rys Auto Factory
 
 **Fanouškovská hra pro Android z vymyšleného českého města trolejbusů.**
-Verze 1.13.0 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
+Verze 1.20.0 · Godot 4.3 · čeština · hra je stále ve vývoji, vydání je plánované během roku 2027
 
 > Neoficiální fanouškovská hra. Nesouvisí se společností Škoda Auto ani s Českými drahami. Hra se dřív jmenovala Škoda Auto Factory.
 
@@ -20,7 +20,32 @@ Jsi řidič nebo řidička v Těstě. Ráno přijdeš do vozovny, vezmeš si vů
 | ![Telefon](docs/telefon.jpg) | ![Zima](docs/zima.jpg) |
 | Telefon s aplikacemi | Zima v Těstě |
 
-## Co je nové ve verzi 1.13.0
+## Co je nové ve verzi 1.20.0
+
+| | |
+|---|---|
+| ![Rozebraná T89](docs/t89_rozebrana.jpg) | ![Díly T89 na vrakovišti](docs/t89_dily.jpg) |
+| T89 se rozebírá na 143 dílů | Skelet i všechny díly jsou na vrakovišti |
+
+![Dovolená u šéfa](docs/dovolena.jpg)
+
+- denní výplata 25 000 Kč; bez práce se strhne 4 000 Kč, za volno na přání nebo dovolenou 1 000 Kč
+- dovolená u šéfa hovorem nebo zprávou, s důvodem; na volnu se dá jezdit dobrovolně
+- díly T89 jde prodat, koupit a postavit z nich vlastní vůz
+- deník pádů: po pádu hra v menu ukáže zprávu ke zkopírování, sama nic neposílá
+
+**Novinky od verze 1.14.0**
+
+- nová nádraží a koleje se stavějí po etapách, během výluk jezdí náhradní autobus
+- nákladní vlak, vlečka, jídelní a lůžkový vůz, 19 tramvají
+- opravdový sníh se stopami od kol a Vánoce
+- panelák s výtahem a bytem k pronájmu, smlouvy na elektřinu, vodu a internet
+- kalendář a cesta do jiného dne
+- televize se zprávami, sportem a počasím
+- auto se ve velké rychlosti překulí a zdemoluje
+- nové ovládání při chůzi a jízdě, skok
+
+## Přestavba města (od verze 1.13.0)
 
 Město se během dnů přestavuje. Stavby rostou po etapách a píše se o nich v novinách.
 
@@ -166,8 +191,6 @@ Hotové APK přidá autor do části [Releases](https://github.com/Hopsy21/--kod
 
 ## Plány
 
-- závěje, do kterých se dá zabořit
-- panelák s výtahem a schody
 - modernější auta
 - výkup starých trolejbusů
 - další rozšíření železnice a trolejbusových tratí
@@ -182,4 +205,4 @@ Modely staveb, vlaků a tramvají, zvuky vlaků a tramvají, hlášení nádraž
 
 Licence hry zatím není určená. Bez dohody s autorem ji nešiř ani nepoužívej ve svých projektech.
 
-Použité součásti: Godot Engine (MIT), hlas Piper cs_CZ-jirka (CC0), sherpa-onnx (Apache 2.0), eSpeak NG (GPL 3), písmo Inter v logách (OFL).
+Použité součásti: Godot Engine (MIT), hlas Piper cs_CZ-jirka (CC0), sherpa-onnx (Apache 2.0), eSpeak NG (GPL 3), písma Inter v logách a Barlow ve hře (OFL).

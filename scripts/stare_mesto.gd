@@ -180,6 +180,11 @@ func spat():
 	H.noc = 3
 	H._doba()
 	W.nebe_t = 0.0
+	H.sml.rano()
+	if H.sml.v_byte():
+		H.uloz()
+		H.zprava(("Dobré ráno, je %s a dnes máš VOLNO. Celé město máš za rohem." if H.tel.volno(W.den) else "Dobré ráno, je %s. Bydlíš ve městě, žádné dojíždění: do práce je to kousek.") % W.cas_text(), 7.0)
+		return
 	H.uloz()
 	H.zprava(("Dobré ráno, je %s a dnes máš VOLNO." if H.tel.volno(W.den) else "Dobré ráno, je %s. V 3:50 ti jede 809 do Kamenice a odtud v 5:00 linka 94 k vozovně.") % W.cas_text(), 7.0)
 

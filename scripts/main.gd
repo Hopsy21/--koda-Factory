@@ -33,6 +33,16 @@ var mat_bahno = null
 var mesto = null
 var vlaky = null
 var stare = null
+var zav = null               # nakladni vlak, bar, snih, Vanoce
+var zav_s = {}
+var kus = null               # kusy T89 a stavba vlastniho
+var tvs = null               # televize
+var vyp = null               # denni vyplata
+var denik = null             # zapis pro pripad padu
+var sml = null               # smlouvy, najem a uctovani
+var cesta = -1               # den, ze ktereho jsem odesel do jineho dne (-1 = nikam)
+var lampy_T = []             # kde vsude stoji poulicni lampy
+var pan = null               # panelak s vytahem
 var kraj = null              # Hradejcin, dalnice, muj domek
 var tel = null
 var novy_start = true        # nova hra a stare ulozene pozice: Lux 2000 k domku, vuz 25 do vozovny
@@ -52,6 +62,7 @@ var troleje = []             # body stredni cary troleji
 var proud = true
 var vypinac = Vector3.ZERO
 var stavby = null
+var zel = null                # prestavba nadrazi, nove koleje, vlecka
 var zastavky = []
 const Osada = preload("res://scripts/osada.gd")
 const Kamaradi = preload("res://scripts/kamaradi.gd")
@@ -430,6 +441,20 @@ func _pas_mesh(P, o1, o2, y, uzavri, cara, vynech):
 var stromy_mm = []
 func mnoho(nm, T, dal = 0.0, stin = true):
 	# spousta stejnych veci = jeden MultiMesh (rychle i na telefonu)
+	if nm == "lampa":            # po ctvercich, jinak by se dohlednost merila od stredu celeho mesta a lampy by chybely
+		lampy_T.append_array(T)
+		var G = {}
+		for t in T:
+			var k = Vector2i(floori(t.origin.x / 100.0), floori(t.origin.z / 100.0))
+			if not G.has(k):
+				G[k] = []
+			G[k].append(t)
+		if G.size() > 1:
+			for k in G:
+				lampy_T.resize(lampy_T.size() - G[k].size())
+			for k in G:
+				mnoho(nm, G[k], dal + 40.0, stin)
+			return
 	var s = load("res://models/" + nm + ".glb").instantiate()
 	for mi in s.find_children("*", "MeshInstance3D", true, false):
 		var x = Transform3D.IDENTITY
@@ -870,7 +895,7 @@ func _svet():
 		_zed(vn[i].x - 0.12, vn[i].y - 0.12, vn[i].x + 0.12, vn[i].y + 0.12, 6.0)
 	mnoho("lampa", L, 150.0)
 	# sidliste a domky
-	for d in [["d_panelak_a", 20, 78, 0.0], ["d_panelak_a", 52, 78, 0.0], ["d_panelak_b", 36, 118, 0.0], ["d_cinzak", 70, 112, 0.0], ["d_panelak_b", -118, 70, PI * 0.5], ["d_panelak_a", -150, 112, PI * 0.5],
+	for d in [["d_panelak_a", 20, 78, 0.0], ["d_panelak_b", 36, 118, 0.0], ["d_cinzak", 70, 112, 0.0], ["d_panelak_b", -118, 70, PI * 0.5], ["d_panelak_a", -150, 112, PI * 0.5],
 		["d_panelak_a", 142, 52, PI * 0.5], ["d_panelak_b", 142, 91.5, -PI * 0.5], ["d_cinzak", 131.6, 131, PI], ["d_cinzak", 152.4, 131, 0.0],
 		["d_cinzak", 131.6, 181, PI], ["d_cinzak", 152.4, 181, 0.0], ["d_rodinny", 122, 218, PI * 0.5], ["d_rodinny", 166, 217, PI * 0.5], ["d_vila", 96, 188, 0.0], ["d_rodinny", 95, 209, 0.0],
 		["d_cinzak", 126, 8, PI * 0.5], ["d_cinzak", 146, 8, -PI * 0.5], ["d_cinzak", 126, -30, PI * 0.5], ["d_cinzak", 146, -30, -PI * 0.5], ["d_vila", 86, 6, PI * 0.5], ["d_rodinny", 86, -44, PI * 0.5]]:
@@ -963,7 +988,40 @@ func _svet():
 	kraj.postav()
 	await _krok(0.77, "Stavím Baráčky")
 	osada.postav()
+	await _krok(0.78, "Stavím Baráčky")
 	stavby.postav()
+	await _krok(0.785, "Stavím Baráčky")
+	var zz = preload("res://scripts/zeleznice.gd").new()
+	zz.H = self
+	add_child(zz)
+	zz.postav()
+	zel = zz
+	pan = preload("res://scripts/panelak.gd").new()
+	pan.H = self
+	add_child(pan)
+	pan.postav()
+	zav = preload("res://scripts/zaver.gd").new()
+	zav.H = self
+	add_child(zav)
+	zav.postav()
+	sml = preload("res://scripts/smlouvy.gd").new()
+	sml.H = self
+	add_child(sml)
+	sml._zaklad()
+	vyp = preload("res://scripts/vyplata.gd").new()
+	vyp.H = self
+	add_child(vyp)
+	denik = preload("res://scripts/denik.gd").new()
+	denik.H = self
+	add_child(denik)
+	await _krok(0.79, "Stavím Baráčky")
+	kus = preload("res://scripts/t89.gd").new()
+	kus.H = self
+	tvs = preload("res://scripts/televize.gd").new()
+	tvs.H = self
+	add_child(tvs)
+	tvs.postav()
+	add_child(kus)
 	kam = Kamaradi.new()
 	kam.H = self
 	add_child(kam)
@@ -973,8 +1031,11 @@ func _svet():
 	add_child(uzav)
 	await _krok(0.8, "Natahuji troleje")
 	stare.sloupy()
+	await _krok(0.81, "Natahuji troleje")
 	mesto.priprav_sit()
+	await _krok(0.82, "Natahuji troleje")
 	vlaky._spoje_priprav()
+	await _krok(0.83, "Natahuji troleje")
 	mesto.vyvesky()
 	await _krok(0.84, "Plním vozovnu")
 	_vozovna_vozy()
@@ -1327,6 +1388,8 @@ func strepy(p):
 	_castice(p, Color(0.75, 0.88, 0.9), 40, 4.0, Vector3(0.04, 0.03, 0.01), false)
 
 func zprava(s, cas = 3.5):
+	if denik != null:
+		denik.co = str(s).left(80)
 	if hud != null:
 		hud.zprava(s, cas)
 
@@ -1394,7 +1457,7 @@ func domu(typ, zavri = true):
 	v.vyst_z = null
 	v.posad()
 	if v.druh != "auto":
-		v.cislo_vozu(v.CISLA[v.typ])
+		v.cislo_vozu(zav.cislo(v) if zav != null else v.CISLA[v.typ])
 	v.rucka = true
 	v.linear_velocity = Vector3.ZERO
 	v.angular_velocity = Vector3.ZERO
@@ -1412,13 +1475,14 @@ func domu(typ, zavri = true):
 	_rozloz(v)
 	if zavri and hud.skup["menu"].visible:
 		hrat()
-		hrac.global_position = STANI[typ] * Vector3(1, 0, 1) + Basis(Vector3.UP, stani_ry - PI) * Vector3(2.7 if STANI[typ].x > 40.0 else (3.4 if typ == "auto" else 4.0), 0.1, 9.0)
-		hrac.yaw = 0.35 + stani_ry - PI
-		hrac.pit = -0.1
+		_k_vozu(typ)
 		zprava(v.T["jm"] + " stojí na stání")
 
 func _rozloz(v):
 	# chybejici dily se rozlozi na podlahu po obou stranach stani
+	if v.typ == "t89":
+		_rozloz89(v)
+		return
 	var rady = [{"x": 0.0, "z": -11.5, "w": 0.0}, {"x": 0.0, "z": -11.5, "w": 0.0}]
 	var pul = 0.85 if v.druh == "auto" else 1.25
 	for r in rady:
@@ -1440,6 +1504,47 @@ func _rozloz(v):
 		r["z"] += b.size.z + 0.3
 		v.poloz(id, Transform3D(Basis(Vector3.UP, stani_ry), Vector3(STANI[v.druh].x, 0, STANI[v.druh].z if STANI[v.druh].z > 300.0 else (7.0 if STANI[v.druh].x > 40.0 else 0.0)) + c - Basis(Vector3.UP, stani_ry) * b.get_center()))
 		i += 1
+
+func _rozloz89(v):
+	# T89 ma pres sto dilu: kazdy ma na podlaze sve stale misto, drobne dily lezi za sebou v uzkych radach
+	if not v.has_meta("mista"):
+		var K = v.poradi.map(func(id):
+			var b = _obal_dilu(v, id)
+			var ot = Basis.IDENTITY
+			if b.size.y > 1.2 and b.size.x < 0.2:            # tyce se poklada na zem
+				ot = Basis(Vector3.RIGHT, PI * 0.5)
+				b = Transform3D(ot, Vector3.ZERO) * b
+			return [id, b, ot])
+		K.sort_custom(func(a, b): return a[1].size.x > b[1].size.x if absf(a[1].size.x - b[1].size.x) > 0.01 else (a[1].size.z > b[1].size.z if a[1].size.z != b[1].size.z else a[0] < b[0]))
+		var rady = [[], []]                      # rada: [x, sirka, kam uz je plna]
+		var kraj = [2.05, 2.05]
+		var M = {}
+		for q in K:
+			var s = q[1].size
+			var kam : Variant = null
+			for i in range(2):
+				for r in rady[i]:
+					if kam == null and s.x <= r[1] + 0.01 and r[2] + s.z <= 11.0:
+						kam = [i, r]
+			if kam == null:
+				var i = 0 if kraj[0] <= kraj[1] else 1
+				var r = [kraj[i], s.x, -11.5]
+				kraj[i] += s.x + (0.3 if s.x > 0.2 else 0.18)
+				rady[i].append(r)
+				kam = [i, r]
+			var r = kam[1]
+			M[q[0]] = Transform3D(q[2], Vector3((r[0] + r[1] * 0.5) * (-1.0 if kam[0] == 0 else 1.0), 0.03 + s.y * 0.5, r[2] + s.z * 0.5) - q[1].get_center())
+			r[2] += s.z + 0.14
+		v.set_meta("mista", M)
+		v.set_meta("sirka", maxf(kraj[0], kraj[1]))
+	var st = STANI[v.druh]
+	var P = Transform3D(Basis(Vector3.UP, stani_ry), Vector3(st.x, 0, st.z if st.z > 300.0 else (7.0 if st.x > 40.0 else 0.0)))
+	for id in v.poradi:
+		if not v.dily[id]["je"] and not v.dily[id]["leti"]:
+			v.poloz(id, P * v.get_meta("mista")[id])
+			if v.dily[id].get("pryc", false):
+				for u in v.dily[id]["uzly"]:
+					u.visible = false
 
 func _obal_dilu(v, id):
 	# rozmer dilu v souradnicich vozidla kolem prvniho uzlu
@@ -1469,6 +1574,8 @@ func novy_po_lisu(misto):
 	_novy(misto)
 	for id in vozy[misto].dily:
 		vozy[misto].dily[id]["je"] = false
+		if typ == "t89":             # z lisu se dily nevrati, koupi se na vrakovisti
+			vozy[misto].dily[id]["pryc"] = true
 	domu(misto, false)
 
 func vuz_v_dilne():
@@ -1489,16 +1596,20 @@ func oprav():
 		return
 	stavi = true
 	zprava("Dílna pracuje…")
+	v.doplneni(mesto.sklad)
 	for kolo in range(4):
 		for id in v.poradi:
 			if not v.dily[id]["je"] and v.jde_na(id) == "":
 				v.namontuj(id)
-				await get_tree().create_timer(0.16).timeout
+				await get_tree().create_timer(0.16 if v.typ != "t89" else 0.05).timeout
 		await get_tree().create_timer(0.85).timeout
 	v.oprav_vse()
 	stavi = false
 	zvuk3("utah", v.global_position)
-	zprava("Hotovo! " + v.T["jm"] + " je připraven.")
+	if v.chybi_dilu() > 0:
+		zprava("Víc dílů tu není. Do vozu jich ještě chybí %d, koupíš je na vrakovišti." % v.chybi_dilu(), 7.0)
+	else:
+		zprava("Hotovo! " + v.T["jm"] + " je připraven.")
 	uloz()
 
 func rozeber():
@@ -1579,9 +1690,24 @@ func vezmi_z_vraku(id):
 	else:
 		zprava("Tohle je prorezlé, nejde to vymontovat.")
 
+func _na_podlaze(v, id):
+	return v != null and v.typ == "t89" and not v.vrak and v.dily.has(id) and not v.dily[id]["je"] and not v.dily[id]["leti"] and not v.dily[id].get("pryc", false)
+
 func demontuj():
 	if cil != null and cil_v != null and cil_v.vrak and cil["id"] != "":
 		vezmi_z_vraku(cil["id"])
+		return
+	if cil != null and cil["id"] != "" and _na_podlaze(cil_v, cil["id"]):
+		# dil T89 z podlahy do skladu; odtud jde v bazaru prodat
+		var x = cil_v.dily[cil["id"]]
+		if mesto.uloz_do_skladu({"id": cil["id"], "typ": x.get("typ", cil_v.typ), "z": cil_v.stav_dilu(cil["id"])}):
+			x["pryc"] = true
+			for u in x["uzly"]:
+				u.visible = false
+			zvuk3("dvere", hrac.global_position)
+			zprava("%s je ve skladu. Prodat ho můžeš na vrakovišti." % x["jm"], 4.0)
+			cil = null
+			uloz()
 		return
 	if cil == null or cil["druh"] == "vypinac" or cil["id"] == "" or not cil_v.dily[cil["id"]]["je"] or not stani_pro(cil_v):
 		return
@@ -1687,6 +1813,8 @@ func _vezmi_kopii(i):
 	var typ = PARK[i][3]
 	var kde = stavby.park(i)
 	var misto = Vozidlo.DRUH[typ]
+	if zav != null:
+		zav.prehod(typ, false)      # opraveny vrak nebo vlastni T89 zustane schovany
 	if volba[misto] != typ:
 		zmen(misto, typ)
 	else:
@@ -1810,11 +1938,76 @@ func vystoupit(hned = false):
 		var kam = v.global_position + Vector3(0, 1.0, 0) + v.global_basis.z.cross(Vector3.UP).normalized() * (2.6 if v.druh == "auto" else 3.6)
 		var rq = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(kam + Vector3(0, 3, 0), kam - Vector3(0, 6, 0), 1))
 		hrac.global_position = (rq["position"] if not rq.is_empty() else kam) + Vector3(0, 0.1, 0)
+	_na_zem(v)
 	hrac.velocity = Vector3.ZERO
 	hrac.yaw = v.global_rotation.y + (PI * 0.5 if v.druh == "auto" else PI)
 	hrac.pit = 0.0
 	hrac.kam.current = true
 	uloz()
+
+func _volne_misto(p):
+	# vejde se sem clovek a ma pod sebou zem? vrati misto na zemi, nebo null
+	var sp = get_world_3d().direct_space_state
+	var r = sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.4, 0), p - Vector3(0, 5.0, 0), 1))
+	if r.is_empty() or r["normal"].y < 0.6:
+		return null
+	var q = PhysicsShapeQueryParameters3D.new()
+	q.shape = CapsuleShape3D.new()
+	q.shape.radius = 0.24
+	q.shape.height = 1.5
+	q.collision_mask = 1 | 2
+	q.transform.origin = r["position"] + Vector3(0, 1.05, 0)
+	return r["position"] + Vector3(0, 0.1, 0) if sp.intersect_shape(q, 1).is_empty() else null
+
+func _na_zem(v):
+	# po vystoupeni musim stat na zemi vedle vozu, ne pod ni ani ve zdi
+	if v.global_position.y < -1.0 and v.global_position.y > -4.6:
+		return
+	var p = hrac.global_position
+	if p.is_finite() and _volne_misto(p) != null and absf(_volne_misto(p).y - p.y) < 1.2:
+		return
+	var c = v.global_position
+	for r in [2.6, 3.6, 5.0, 7.0]:
+		for i in range(8):
+			var u = Vector3.RIGHT.rotated(Vector3.UP, v.global_rotation.y + PI + i * PI * 0.25)
+			var m = _volne_misto(c + Vector3(0, 0.6, 0) + u * r)
+			if m != null:
+				hrac.global_position = m
+				return
+
+func zachran_hrace():
+	# propadl jsem se pod mapu: zpatky tam, kde jsem naposledy stal na zemi
+	var p = hrac.pevna
+	if p == null or not p.is_finite() or _volne_misto(p) == null:
+		p = null
+		for z in zastavky:           # nejblizsi zastavka
+			var m = _volne_misto(Vector3(z["p"].x, mesto.zem(z["p"].x, z["p"].z) + 0.5, z["p"].z))
+			if m != null and (p == null or m.distance_to(hrac.global_position) < p.distance_to(hrac.global_position)):
+				p = m
+	if p == null:
+		p = Vector3(20, 0.3, 27)
+	hrac.global_position = p + Vector3(0, 0.1, 0)
+	hrac.velocity = Vector3.ZERO
+
+func _zachran_vozy():
+	# vuz pod mapou nebo mimo ni se vrati na sve stani
+	for m in vozy:
+		var v = vozy[m]
+		if v.freeze:
+			continue
+		var p = v.global_position
+		if not p.is_finite() or p.y < -6.0 or p.y < mesto.zem(p.x, p.z) - 3.0 and p.y < -1.0 and not stavby.HN_ZEM.grow(6.0).has_point(Vector2(p.x, p.z)):
+			var ja = v == v_aute
+			domu(m, false)
+			if ja:
+				_k_vozu(m)
+			zprava("Vůz spadl mimo cestu. Stojí zpátky na svém stání.", 5.0)
+
+func _k_vozu(typ):
+	hrac.global_position = STANI[typ] * Vector3(1, 0, 1) + Basis(Vector3.UP, stani_ry - PI) * Vector3(2.7 if STANI[typ].x > 40.0 else (3.4 if typ == "auto" else 4.0), 0.1, 9.0)
+	hrac.velocity = Vector3.ZERO
+	hrac.yaw = 0.35 + stani_ry - PI
+	hrac.pit = -0.1
 
 func klicek():
 	if v_aute != null:
@@ -2146,8 +2339,8 @@ func garaz_zpet():
 	hud.pust_vse()
 	hud.skup["garaz"].visible = false
 
-func vyber_vuz(typ):
-	if stavi:
+func vyber_vuz(typ, hned = false):
+	if stavi or not hned and zav != null and zav.vyber(typ):
 		return
 	var m = Vozidlo.DRUH[typ]
 	if v_aute != null:
@@ -2157,10 +2350,13 @@ func vyber_vuz(typ):
 	hud.skup["garaz"].visible = false
 	domu(m)
 	hrat()
+	if not stani_pro(vozy[m]) or hrac.global_position.distance_to(STANI[m]) > 14.0:      # vuz stoji v garazi, ja u nej
+		_k_vozu(m)
 	var v = vozy[m]
 	zprava(v.T["jm"] + (" stojí před tebou. Sedni za volant!" if v.proc_nejede() == "" else " stojí před tebou. V dílně zmáčkni POSTAVIT / OPRAVIT VŠE."), 5.0)
 
 # ------------------------------------------------------------ OTOCENI NA KOLA
+var lezim = 0.0
 func prevraceny_vuz():
 	if v_aute != null:
 		return v_aute if v_aute.prevraceny else null
@@ -2452,7 +2648,7 @@ func _dvere(L):
 	if not o:
 		hlas("dvere", 3)
 	for n in L:
-		if v_aute.panty.has(n) and v_aute.dily["dvere_" + n[6]]["je"]:
+		if v_aute.panty.has(n) and v_aute.dily[v_aute.dil_uzlu(v_aute.panty[n]["u"])]["je"]:
 			v_aute.prepni(n, o)
 			# stara T89: otevirani se obcas zasekne, zavrit jdou ale vzdycky a podruhe uz se povede i otevrit
 			if o and v_aute.porucha_typ() and dv_zas != n and randf() < 0.2:
@@ -2663,7 +2859,14 @@ func _physics_process(delta):
 		sez.krok(delta)
 	mesto.krok(delta, m)
 	hud.minimapa.visible = not m and dl == null
+	_zachran_vozy()
 	var pv = prevraceny_vuz() != null
+	if v_aute != null and v_aute.prevraceny:      # kdyz se nikdo nerozhodne, vuz se po chvili postavi sam
+		lezim += delta
+		if lezim > 7.0:
+			otoc_na_kola()
+	else:
+		lezim = 0.0
 	hud.videt("otoc_ch", pv)
 	hud.videt("otoc_j", pv)
 	otres = maxf(0.0, otres - delta * 2.2)
@@ -2681,6 +2884,7 @@ func _physics_process(delta):
 			var k = func(a, b): return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
 			p += Vector2(k.call(KEY_D, KEY_D) - k.call(KEY_A, KEY_A), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP))
 			hrac.yaw += (k.call(KEY_LEFT, KEY_LEFT) - k.call(KEY_RIGHT, KEY_RIGHT)) * delta * 2.0
+		hud.videt("skok", vlaky.jedu == null)
 		if vlaky.jedu != null:
 			hud.napis2.text = ""
 			if not m:
@@ -2700,6 +2904,10 @@ func _physics_process(delta):
 		_jizda(delta, poh, m)
 	_zastavky(delta)
 	_padla(delta)
+
+func skoc():
+	if v_aute == null and vlaky.jedu == null:
+		hrac.skoc()
 
 func _mireni(delta):
 	var od = hrac.kam.global_position
@@ -2750,6 +2958,7 @@ func _mireni(delta):
 				dem = cil["druh"] == "pant"
 			elif not d["je"]:
 				a = "NAMONTOVAT"
+				dem = _na_podlaze(cil_v, id)
 			else:
 				var s = cil_v.stav_dilu(id)
 				n += "   stav %d %%   utaženo %d %%" % [int(s * 100), int(d["dotah"] * 100)]
@@ -2783,7 +2992,7 @@ func _mireni(delta):
 	hud.videt("akce", a != "")
 	hud.text("akce", a)
 	hud.videt("demont", dem)
-	hud.text("demont", "VZÍT DÍL" if cil_v != null and cil_v.vrak else "DEMONTOVAT")
+	hud.text("demont", "VZÍT DÍL" if cil_v != null and cil_v.vrak else ("DO SKLADU" if cil != null and cil["id"] != "" and _na_podlaze(cil_v, cil["id"]) else "DEMONTOVAT"))
 	var bv = _blizko_volantu()
 	hud.videt("ridit", bv != null or _kopie_u_me() >= 0)
 	var uv = _u_vozu()
@@ -3011,6 +3220,7 @@ func _zastavky(delta):
 			v.cestujici = mini(v.cestujici + kol, cely)
 			z["ceka"] = 0
 			z["t"] = 0.0
+			vyp.zastavka()
 			for l in z["lide"]:
 				var puv = l.transform
 				_projdi(l, u, func():
@@ -3089,6 +3299,7 @@ func hra_rano(k):
 		hud.hry_popis()
 
 func hra_reset(k):
+	_smaz_ted(k)
 	for r in [false, true]:
 		if FileAccess.file_exists(soubor(k, r)):
 			DirAccess.remove_absolute(soubor(k, r))
@@ -3098,12 +3309,81 @@ func hra_reset(k):
 	else:
 		hud.hry_popis()
 
+# ------------------------------------------------------------ CESTA V CASE
+# podivam se do jineho dne; moje hra zatim ceka v souboru _ted a po navratu je presne jako predtim
+func _ted(k = 0, rano = false):
+	return soubor(k).replace(".json", "_ted_rano.json" if rano else "_ted.json")
+
+func _smaz_ted(k = 0):
+	for r in [false, true]:
+		if FileAccess.file_exists(_ted(k, r)):
+			DirAccess.remove_absolute(_ted(k, r))
+
+func cesta_na(n):
+	n = clampi(n, 1, 999)
+	if n == cesta:
+		cesta_zpet()
+		return
+	if n == int(vlaky.den):
+		return
+	if cesta < 0:
+		uloz()
+		for r in [false, true]:
+			if FileAccess.file_exists(soubor(0, r)):
+				if not _zapis(_ted(0, r), FileAccess.get_file_as_string(soubor(0, r))):
+					zprava("Nepovedlo se uložit hru, zůstáváš tady. Není plná paměť telefonu?", 5.0)
+					_smaz_ted()
+					return
+	var J = JSON.new()
+	if not FileAccess.file_exists(_ted()) or J.parse(FileAccess.get_file_as_string(_ted())) != OK or not J.data is Dictionary or not J.data.has("vlaky"):
+		zprava("Cesta se nepovedla, zůstáváš tady.", 4.0)
+		return
+	var s = J.data
+	s["cesta"] = cesta if cesta >= 0 else int(vlaky.den)
+	s["prave"] = true
+	s["vlaky"]["den"] = n
+	s["vlaky"]["cas"] = 480.0
+	var p = sml.vchod() if s.get("smlouvy", {}).get("mam", {}).has("byt") else kraj.DUM + Vector3(8, 0.2, 4)
+	s["hrac"] = [p.x, p.y, p.z, 0.0]
+	for t in s["vozy"]:                  # vozy cekaji v halach, na jejich miste muze byt staveniste
+		if s["vozy"][t] is Dictionary:
+			s["vozy"][t].erase("kde")
+	if s.get("telefon") is Dictionary:
+		s["telefon"]["hlidam"] = []
+	if _zapis(soubor(), JSON.stringify(s)):
+		_znovu()
+
+func cesta_zpet():
+	if cesta < 0 or not FileAccess.file_exists(_ted()):
+		return
+	for r in [false, true]:
+		if FileAccess.file_exists(_ted(0, r)):
+			if not _zapis(soubor(0, r), FileAccess.get_file_as_string(_ted(0, r))):
+				zprava("Návrat se nepovedl. Není plná paměť telefonu?", 5.0)
+				return
+	_smaz_ted()
+	_znovu()
+
+func cesta_zustat():
+	# tenhle den se stane mym a ze stare hry se sem uz nevracim
+	if cesta < 0:
+		return
+	sml.posun(int(vlaky.den) - cesta)
+	tel.posun_dny(int(vlaky.den))
+	cesta = -1
+	uloz()
+	_smaz_ted()
+	zprava("Zůstáváš v den %d." % vlaky.den, 4.0)
+
 func _prazdna(k):
 	# nova hra zacina od zacatku, jen grafika zustane, jak je nastavena
 	_zapis(soubor(k), JSON.stringify({"kval": kval, "easy": easy, "kval_sam": kval_sam}))
 
+var zk_stuj = false          # pro zkousky: soubory se pripravi, ale scena zustane
 func _znovu():
 	konec = true
+	if zk_stuj:
+		return
 	Vozidlo.u_parku = false
 	mesto.Sluc.L.clear()
 	mesto.Sluc.P.clear()
@@ -3117,7 +3397,7 @@ func uloz():
 		return
 	for t in vozy:
 		ulozene[vozy[t].typ] = vozy[t].uloz()
-	var s = {"kval": kval, "easy": easy, "kval_sam": kval_sam, "nater": nater.od, "nater_uvod": nater.uvod, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
+	var s = {"smlouvy": sml.uloz() if sml != null else {}, "cesta": cesta, "vyplata": vyp.uloz() if vyp != null else {}, "t89": kus.uloz() if kus != null else {}, "zav": zav.uloz() if zav != null else zav_s, "kval": kval, "easy": easy, "kval_sam": kval_sam, "nater": nater.od, "nater_uvod": nater.uvod, "noc": noc, "preveze": preveze, "volba": volba, "hlasky": hlasky, "trasa": trasa, "trasa_zap": trasa_zap, "mesto": mesto.uloz(), "vlaky": vlaky.uloz(), "vozy": ulozene, "telefon": tel.uloz(), "uzav": uzav.uloz(), "obdobi": sez.volba, "reklamy": rek.uloz(), "domek": true}
 	if v_aute == null and vlaky.jedu == null and hrac != null:
 		s["hrac"] = [hrac.global_position.x, hrac.global_position.y, hrac.global_position.z, hrac.yaw]
 	priprav_hlas()
@@ -3128,6 +3408,7 @@ func _nacti_volbu():
 		pozice = clampi(int(FileAccess.get_file_as_string(POZICE)), 1, 3)
 	var s = _ulozena()
 	if s is Dictionary and s.has("vozy"):
+		zav_s = s.get("zav", {}) if s.get("zav", {}) is Dictionary else {}
 		var w = s.get("volba", {})
 		for m in volba:
 			if w is Dictionary and w.get(m, "") in NABIDKA[m]:
@@ -3166,7 +3447,16 @@ func _nacti():
 		vlaky.nacti(s.get("vlaky"))
 		nater.od = int(s.get("nater", -1))
 		nater.uvod = bool(s.get("nater_uvod", false))
+		zav_s = s.get("zav", {}) if s.get("zav", {}) is Dictionary else {}
+		if zav != null:
+			zav.nacti(zav_s)
 		tel.nacti(s.get("telefon"))
+		sml.nacti(s.get("smlouvy"))
+		vyp.nacti(s.get("vyplata"))
+		kus.nacti(s.get("t89"))
+		cesta = int(s.get("cesta", -1))
+		if cesta >= 0 and s.get("prave", false):
+			call_deferred("zprava", "Jsi v den %d. Zpátky do dne %d tě vrátí Kalendář v telefonu." % [vlaky.den, cesta], 8.0)
 		if not s.has("vlaky"):
 			noc = 3
 		var hs = s.get("hlasky", [])
@@ -3266,5 +3556,7 @@ func _unhandled_key_input(e):
 			else: vystoupit()
 		KEY_C: if v_aute != null: kamera()
 		KEY_X: if v_aute != null: klicek()
-		KEY_SPACE: if v_aute != null: rucka()
+		KEY_SPACE:
+			if v_aute != null: rucka()
+			else: skoc()
 		KEY_L: if v_aute != null: svetla()

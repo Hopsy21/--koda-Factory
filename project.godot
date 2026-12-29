@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Rys Auto Factory"
-config/version="1.13.0"
+config/version="1.20.0"
 run/main_scene="res://start.tscn"
 boot_splash/bg_color=Color(0.05, 0.08, 0.13, 1)
 boot_splash/image="res://icon.png"
@@ -20,6 +20,11 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/max_log_files=4
 
 [input_devices]
 pointing/emulate_touch_from_mouse=true

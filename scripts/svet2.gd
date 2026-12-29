@@ -1040,7 +1040,7 @@ func nav_smaz():
 const UNIV = ["motor", "chladic", "baterie", "vyfuk", "kolo_pl", "kolo_pp", "kolo_zl", "kolo_zp"]
 const CENA = {"motor": 9000, "chladic": 1500, "baterie": 900, "vyfuk": 1100, "kolo": 800, "sklo": 1300, "dvere": 2400, "kapota": 1900, "kufr": 1700, "palubka": 2600, "sed": 1800, "svetla": 950, "naraz": 1000, "napravy": 4200}
 const CENA_L = 38
-const SKLAD_MAX = 40
+const SKLAD_MAX = 200
 
 func plat(kc):
 	penize = maxi(0, penize + kc)
@@ -1048,7 +1048,7 @@ func plat(kc):
 
 func jm_dilu(q):
 	var jm = q["id"]
-	for d in Vozidlo.DILY_AUTO if Vozidlo.DRUH[q["typ"]] == "auto" else Vozidlo.DILY_BUS + Vozidlo.EXTRA[Vozidlo.DRUH[q["typ"]]] + Vozidlo.DILY_KLOUB:
+	for d in Vozidlo.seznam_dilu(q["typ"]):
 		if d[0] == q["id"]:
 			jm = d[1]
 	if q["id"] == "motor":
@@ -1058,6 +1058,8 @@ func jm_dilu(q):
 	return jm + " (" + H.KRATCE[q["typ"]].capitalize() + ")"
 
 func cena(q, prodej = false):
+	if q["typ"] == "t89":
+		return int(round(H.kus.cena(q["id"]) * (0.3 + 0.7 * q["z"]) * (0.45 if prodej else 1.0) / 10.0)) * 10
 	var c = 1200
 	for k in CENA:
 		if q["id"].begins_with(k):
@@ -1069,6 +1071,8 @@ func cena(q, prodej = false):
 
 func sedi(q, v):
 	# jde tenhle dil do tohohle vozu?
+	if q != null and v != null and v.typ == "t89" and q["id"] == "motor" and q["typ"] == "c10":
+		return true              # do vlastni T89 patri motor z Rys City 10
 	if q == null or v == null or Vozidlo.DRUH[q["typ"]] != v.druh or not v.dily.has(q["id"]):
 		return false
 	return q["typ"] == v.typ or q["id"] in UNIV
@@ -1081,7 +1085,7 @@ func do_ruky(q):
 	if q == null:
 		return
 	var uz = null
-	for d in Vozidlo.DILY_AUTO if Vozidlo.DRUH[q["typ"]] == "auto" else Vozidlo.DILY_BUS + Vozidlo.EXTRA[Vozidlo.DRUH[q["typ"]]] + Vozidlo.DILY_KLOUB:
+	for d in Vozidlo.seznam_dilu(q["typ"]):
 		if d[0] == q["id"]:
 			uz = d[2][0]
 	var s = load("res://models/" + q["typ"] + ".glb").instantiate()
@@ -1161,6 +1165,8 @@ func vlozit():
 	var stary = null
 	if d["je"]:
 		stary = {"id": id, "typ": d.get("typ", v.typ), "z": v.stav_dilu(id)}
+	elif v.typ == "t89" and not d.get("pryc", false):          # lezel na podlaze
+		stary = {"id": id, "typ": d.get("typ", v.typ), "z": v.stav_dilu(id)}
 	v.vymen_dil(id, nese["typ"], nese["z"])
 	H.zprava("Namontováno: " + jm_dilu(nese) + (". Starý díl je ve skladu." if stary != null else ""), 4.5)
 	if stary != null:
@@ -1187,6 +1193,8 @@ func sklad_vem(i):
 func obchod(_s = 0):
 	var R = []
 	for t in H.KRATCE:
+		if t == "t89":
+			R.append(["DÍLY T89\nskelet a všechny součástky", H.kus.obchod, Color(0.55, 0.12, 0.1, 0.95)])
 		if Vozidlo.DRUH[t] != "trolejbus":
 			R.append([H.KRATCE[t], obchod_typ.bind(t, 0), Color(0.4, 0.1, 0.07, 0.95) if Vozidlo.DRUH[t] == "auto" else Color(0.4, 0.24, 0.07, 0.95)])
 	H.hud.seznam("BAZAR DÍLŮ: z jakého vozu chceš díl?   Máš %d Kč" % penize, R, ["PRODAT ZE SKLADU", prodej])
@@ -1226,8 +1234,28 @@ func kup(q):
 	obchod_typ(q["typ"], H.hud.sez_str)
 	H.uloz()
 
+func prodej_t89():
+	var kc = 0
+	var n = 0
+	for q in sklad:
+		if q["typ"] == "t89":
+			kc += cena(q, true)
+			n += 1
+	sklad = sklad.filter(func(q): return q["typ"] != "t89")
+	plat(kc)
+	H.zvuk3("kasa", H.hrac.global_position)
+	H.zprava("Prodáno %d dílů z T89 za %d Kč." % [n, kc], 5.0)
+	prodej()
+	H.uloz()
+
 func prodej(s = 0):
 	var R = []
+	var T = sklad.filter(func(q): return q["typ"] == "t89")
+	if T.size() > 1:
+		var kc = 0
+		for q in T:
+			kc += cena(q, true)
+		R.append(["VŠECHNY DÍLY T89 (%d)\nza %d Kč" % [T.size(), kc], prodej_t89, Color(0.55, 0.12, 0.1, 0.95)])
 	if nese != null:
 		R.append(["Z RUKY: %s  %d %%\nza %d Kč" % [jm_dilu(nese), int(nese["z"] * 100), cena(nese, true)], prodat.bind(-1), Color(0.42, 0.3, 0.02, 0.95)])
 	for i in range(sklad.size()):
@@ -1278,7 +1306,7 @@ func _vraky(delta):
 		return
 	if d > 130.0:
 		return
-	for w in VRAKY:
+	for w in VRAKY + H.zav.na_prodej():
 		if not vraky.has(w[0]):
 			_vrak(w)
 			return
@@ -1304,6 +1332,8 @@ func _vrak(w):
 	v.lakuj(v.T["lak"].lerp(Color(0.36, 0.2, 0.1), 0.35))
 	v.set_overlay(H.mat_rez)
 	v._nacti_bouly(w[8])
+	if v.druh != "auto":
+		v.cislo_vozu(H.zav.VR[w[1]][0])
 	vraky[w[0]] = v
 
 func vsechny_cile():
@@ -1357,6 +1387,8 @@ func _slisovano(v):
 	var n = 0
 	var L = []
 	for id in v.poradi:
+		if v.typ == "t89" and not id in ["motor", "baterie", "kapota", "naraz_z", "kolo_pl", "kolo_pp", "kolo_zl", "kolo_zp"]:
+			continue             # drobnosti z T89 lis neseti
 		if v.dily[id]["je"] and v.stav_dilu(id) > 0.3 and id != "napravy" and not id.begins_with("sklo"):
 			L.append(id)
 	L.shuffle()
@@ -1540,6 +1572,12 @@ func tukni():
 	if k == "domu":
 		H.stare.spat()
 		return
+	if H.zav != null and k in ["stanek", "darek", "montaz", "vrak_kup"]:
+		H.zav.udelej(k)
+		return
+	if H.pan != null and H.pan.POPIS.has(k):
+		H.pan.udelej(k)
+		return
 	if k in ["lednice", "sprcha", "gauc"]:
 		H.kraj.udelej(k)
 		return
@@ -1579,6 +1617,11 @@ func _co():
 		var p = H.hrac.global_position
 		if p.distance_to(BAZAR + Vector3(0, 0, 3)) < 4.5 or H.stavby.v_obchode(p):
 			return "obchod"
+		var pn = H.pan.co() if H.pan != null else ""
+		if pn == "" and H.zav != null:
+			pn = H.zav.co()
+		if pn != "":
+			return pn
 		var dm = H.kraj.co()
 		if dm != "":
 			return dm
@@ -1626,7 +1669,7 @@ func krok(delta, m):
 	hud.videt("misto", k != "" and H.prevraceny_vuz() == null and H.horici_vuz() == null)
 	if k != "":
 		var v = u_pumpy()
-		hud.text("misto", {"kamarad": H.kam.popis(H.kam.u_me()) if H.kam.u_me() != null else "", "cizi": "OTEVŘÍT DVEŘE", "potraviny": "NAKUPOVAT", "prestavka": "PŘESTÁVKA\n20 minut", "domu": "JÍT SPÁT\n(budík %s)" % H.vlaky.cas_text(H.tel.budik), "lednice": "LEDNICE\nněco sníst", "sprcha": "SPRCHA", "gauc": "GAUČ A TELEVIZE\n30 minut", "vlak_sed": "SEDNOUT SI", "vlak90": _nastup_popis(), "vlak90ven": "VYSTOUPIT", "vlak_tram": "NASTOUPIT DO TRAMVAJE\n20 Kč", "vlak_tramven": "VYSTOUPIT", "vlak": "NASTOUPIT DO VLAKU\n40 Kč", "vlak_ven": "VYSTOUPIT Z VLAKU", "vlak_znam": "ZASTAVIT NA ZNAMENÍ", "obchod": "BAZAR DÍLŮ", "derby": "START DERBY", "myt": "UMÝT VŮZ (100 Kč)", "lis": "DRŽ: SLISOVAT VŮZ", "tank": "" if v == null else ("VYPNI MOTOR A TANKUJ" if v.bezi else "DRŽ: TANKOVAT  %d %%" % int(v.palivo))}[k])
+		hud.text("misto", {"kamarad": H.kam.popis(H.kam.u_me()) if H.kam.u_me() != null else "", "cizi": "OTEVŘÍT DVEŘE", "potraviny": "NAKUPOVAT", "prestavka": "PŘESTÁVKA\n20 minut", "domu": "JÍT SPÁT\n(budík %s)" % H.vlaky.cas_text(H.tel.budik), "lednice": "LEDNICE\nněco sníst", "sprcha": "SPRCHA", "gauc": "GAUČ A TELEVIZE", "vlak_sed": "SEDNOUT SI", "vlak90": _nastup_popis(), "vlak90ven": "VYSTOUPIT", "vlak_tram": "NASTOUPIT DO TRAMVAJE\n20 Kč", "vlak_tramven": "VYSTOUPIT", "vlak": "NASTOUPIT DO VLAKU\n40 Kč", "vlak_ven": "VYSTOUPIT Z VLAKU", "vlak_znam": "ZASTAVIT NA ZNAMENÍ", "obchod": "BAZAR DÍLŮ", "derby": "START DERBY", "myt": "UMÝT VŮZ (100 Kč)", "lis": "DRŽ: SLISOVAT VŮZ", "tank": "" if v == null else ("VYPNI MOTOR A TANKUJ" if v.bezi else "DRŽ: TANKOVAT  %d %%" % int(v.palivo))}.get(k, H.pan.POPIS.get(k, H.zav.POPIS.get(k, ""))))
 	var dr = hud.drzi("misto") or Input.is_physical_key_pressed(KEY_T)
 	drzeni = drzeni + delta if dr and k == "lis" else 0.0
 	if drzeni > 1.2:

@@ -203,9 +203,27 @@ func tam(v):
 	return v["k"] < 2 or v["s"] <= K[v["k"]]["LA"]
 
 func poloha(v, q):
+	q += v.get("pz", 0.0)           # vyluka: vlak stoji nebo jede jinde nez podle jizdniho radu
 	if v["k"] >= 2:
 		return _noha(v["s"] + q, tam(v), v["k"])
 	return kbod(v["k"], v["s"] + q)
+
+func raw(k, s):
+	return kbod(k, s)
+
+var uz = {}                  # stare koleje po usecich A-G, aby je slo vymenit za nove
+var usekem = true
+func pismeno(p):
+	if od_osy(p) >= 9.0 and not (p.x < -1300.0 and p.y > 0.0):
+		return "G"
+	if p.y > 320.0 or p.x > 150.0 and p.y > 12.0:
+		return "A" if p.x > -574.0 else ("B" if p.x > -1100.0 else "C")
+	if p.x < -574.0:
+		return "C" if p.x < -1470.0 else "D"
+	return "E" if p.x < 0.0 else "F"
+
+func _kam(p):
+	return uz[pismeno(p)] if usekem else self
 
 # jmena nadrazi se daji zmenit jen tady (a v hlaseni: tvorba/hlaseni.py)
 const STANICE = [["Těsto hl. n.", Vector2(0, -92), false], ["Nádraží Eko", Vector2(-1100, 430), true], ["Nádraží Kamenice", Vector2(-574, 116), false], ["Bohumín nad Ještědem", Vector2(-574, 430), false], ["Těsto město", Vector2(190, 12), false], ["Hradějčín", Vector2(-1470, 116), false]]
@@ -241,6 +259,8 @@ func od_trati(x, z):
 	for st in STANICE:
 		if st[1].distance_to(q) < (52.0 if st[0] in [STANICE[0][0], STANICE[5][0]] else 27.0):
 			return 0.0
+	if KOLEJOV_ST[1].distance_to(q) < 30.0:
+		return 0.0
 	for st in SEVER:
 		if absf(st[1] - 4.0 - x) < 40.0 and absf(z - SZ - 4.0) < 27.0:
 			return 0.0
@@ -258,22 +278,31 @@ func u_prejezdu(s, dal):
 			return true
 	return false
 
+var pis_b = []
 func _pas(o1, o2, y1, y2, m, vynech, svisle = false):
+	if pis_b.is_empty():
+		pis_b = range(B.size() / 2).map(func(i): return pismeno(bod(i * 2 + 1)))
 	# pruh podel trati po dilech 240 m; svisle = bok kolejnice
 	var n = B.size() / 2
 	var mm = m.duplicate()
 	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for d0 in range(0, n, 120):
-		_pas_dil(o1, o2, y1, y2, mm, vynech, svisle, d0, mini(d0 + 120, n))
+	var d0 = 0
+	while d0 < n:                # dilek konci i tam, kde zacina dalsi usek trati
+		var u = pis_b[d0]
+		var d1 = d0 + 1
+		while d1 < n and d1 % 120 != 0 and pis_b[d1] == pis_b[d0]:
+			d1 += 1
+		_pas_dil(o1, o2, y1, y2, mm, vynech, svisle, d0, d1, u)
+		d0 = d1
 
-func _pas_dil(o1, o2, y1, y2, mm, vynech, svisle, d0, d1):
+func _pas_dil(o1, o2, y1, y2, mm, vynech, svisle, d0, d1, u):
 	pec_n += 1
 	var mi = MeshInstance3D.new()
 	mi.mesh = H.Pec.dej("k%d" % pec_n, func(): return _pas_mesh(o1, o2, y1, y2, vynech, svisle, d0, d1))
 	mi.material_override = mm
 	mi.visibility_range_end = 480.0 if absf(o2 - o1) > 1.0 else 260.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	uz[u].add_child(mi)
 	H.mesto.Sluc.P.append([mi, "%d %s %d" % [d0, mm.albedo_color, mi.visibility_range_end]])
 
 var pec_n = 0
@@ -299,9 +328,13 @@ func _pas_mesh(o1, o2, y1, y2, vynech, svisle, d0, d1):
 
 func _pas_po(L, o1, o2, y1, y2, m, svisle = false):
 	# totez podel libovolne cary (kolej 3 a spojky mezi kolejemi)
-	var st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var D_ = {}
 	for i in range(1, L.size() - 2):
+		var u = _kam(L[i])
+		if not D_.has(u):
+			D_[u] = SurfaceTool.new()
+			D_[u].begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st = D_[u]
 		var q = []
 		for k in [i, i + 1]:
 			var d = (L[k + 1] - L[k - 1]).normalized()
@@ -311,13 +344,14 @@ func _pas_po(L, o1, o2, y1, y2, m, svisle = false):
 		for v in [q[0][0], q[1][0], q[0][1], q[1][0], q[1][1], q[0][1]]:
 			st.set_normal(Vector3.UP if not svisle else (q[0][1] - q[0][0]).cross(q[1][0] - q[0][0]).normalized())
 			st.add_vertex(v)
-	var mi = MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m.duplicate()
-	mi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.visibility_range_end = 300.0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	for u in D_:
+		var mi = MeshInstance3D.new()
+		mi.mesh = D_[u].commit()
+		mi.material_override = m.duplicate()
+		mi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.visibility_range_end = 300.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		u.add_child(mi)
 
 func _zhlavi():
 	# spojky mezi kolejemi, kolej 3 v Hradejcine a navestidla
@@ -392,9 +426,9 @@ func _kus(L):
 			if minf(od_osy(a), _u_severu(a)) < 2.8 or stanice[4]["u"].position.distance_to(Vector3(a.x, 0, a.y)) < 11.0 or sloupy.any(func(x): return x.distance_to(a) < 9.0):
 				continue
 			sloupy.append(a)
-			H.mesto.kvadr(Vector3(a.x, 3.6, a.y), Vector3(0.22, 7.2, 0.22), H._barva(Color(0.45, 0.49, 0.5)), true, 0.0, self)
+			H.mesto.kvadr(Vector3(a.x, 3.6, a.y), Vector3(0.22, 7.2, 0.22), H._barva(Color(0.45, 0.49, 0.5)), true, 0.0, _kam(a))
 			var c = (a + L[i]) * 0.5
-			H.mesto.kvadr(Vector3(c.x, DRAT + 0.98, c.y), Vector3(5.6, 0.07, 0.07), H._barva(Color(0.45, 0.49, 0.5)), false, atan2(-r.y, r.x), self)
+			H.mesto.kvadr(Vector3(c.x, DRAT + 0.98, c.y), Vector3(5.6, 0.07, 0.07), H._barva(Color(0.45, 0.49, 0.5)), false, atan2(-r.y, r.x), _kam(a))
 			break
 
 func _zarazedlo(e, de):
@@ -449,7 +483,17 @@ func nej_blizko(R, p):
 			o = j
 	return o
 
-func _mnoho_kv(T, v, c, dal):
+func _mnoho_kv(T, v, c, dal, mat: Variant = null):
+	var D_ = {}
+	for x in T:
+		var u = _kam(Vector2(x.origin.x, x.origin.z))
+		if not D_.has(u):
+			D_[u] = []
+		D_[u].append(x)
+	for u in D_:
+		_mnoho_u(u, D_[u], v, c, dal, mat)
+
+func _mnoho_u(u, T, v, c, dal, mat):
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = BoxMesh.new()
@@ -459,10 +503,10 @@ func _mnoho_kv(T, v, c, dal):
 		mm.set_instance_transform(i, T[i])
 	var m = MultiMeshInstance3D.new()
 	m.multimesh = mm
-	m.material_override = H._barva(c)
+	m.material_override = H._barva(c) if mat == null else mat
 	m.visibility_range_end = dal
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	u.add_child(m)
 
 # ------------------------------------------------------------ NAVESTIDLA A VYHYBKY
 var navesti = [[], []]        # pro kolej 2 a 1: {s, l delka useku za nim, cerv, rez, m}
@@ -531,6 +575,8 @@ func _obsad():
 					if x >= 0:
 						useky.append([v, k, float(x)])
 			q += v["pul"] * 0.25
+	if H.zav != null:
+		H.zav.obsad(useky)
 
 func _sys_na(v, q, k):
 	# cislo mista na koleji k, kde je bod soupravy se Syslem; -1 = je jinde
@@ -697,6 +743,10 @@ func _kv(u, p, v, m, pevny = true, rx = 0.0):
 
 func postav():
 	_zvuky_nacti()
+	for u in ["A", "B", "C", "D", "E", "F", "G"]:
+		uz[u] = Node3D.new()
+		uz[u].name = "Usek_" + u
+		add_child(uz[u])
 	for q in [Vector2(-194, -22), Vector2(-241, 116)]:
 		var s = nej_s(q)
 		var i = H.mesto._nej(H.mesto.P, bod(s))
@@ -729,26 +779,30 @@ func postav():
 	bm.size = Vector3(0.2, 0.06, 2.3)
 	var pr = H._barva(Color(0.27, 0.22, 0.18))
 	for k in range(0, B.size(), 80):
-		var T = []
+		var D_ = {}
 		var stred = bod(k + 40)
 		for i in range(k, mini(k + 80, B.size())):
 			if not u_prejezdu(i, 5.0):
 				var d = smer(i)
-				T.append(Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x)), Vector3(B[i].x - stred.x, 0.035, B[i].y - stred.y)))
-				T.append(Transform3D(T[-1].basis, T[-1].origin + Vector3(-d.y, 0, d.x) * KO))
-		var mm = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = bm
-		mm.instance_count = T.size()
-		for i in range(T.size()):
-			mm.set_instance_transform(i, T[i])
-		var m = MultiMeshInstance3D.new()
-		m.multimesh = mm
-		m.material_override = pr
-		m.position = Vector3(stred.x, 0, stred.y)
-		m.visibility_range_end = 130.0
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
+				var u = pis_b[mini(i / 2, pis_b.size() - 1)]
+				if not D_.has(u):
+					D_[u] = []
+				D_[u].append(Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x)), Vector3(B[i].x - stred.x, 0.035, B[i].y - stred.y)))
+				D_[u].append(Transform3D(D_[u][-1].basis, D_[u][-1].origin + Vector3(-d.y, 0, d.x) * KO))
+		for u in D_:
+			var mm = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = bm
+			mm.instance_count = D_[u].size()
+			for i in range(D_[u].size()):
+				mm.set_instance_transform(i, D_[u][i])
+			var m = MultiMeshInstance3D.new()
+			m.multimesh = mm
+			m.material_override = pr
+			m.position = Vector3(stred.x, 0, stred.y)
+			m.visibility_range_end = 130.0
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			uz[u].add_child(m)
 	for p in prejezdy:
 		_prejezd(p)
 	await H._krok(0.55, "Stavím nádraží")
@@ -756,19 +810,20 @@ func postav():
 		if stanice.is_empty():
 			H.stavby.skupina("hl_n", [self], func(): _stanice(q[0], nej_s(q[1]), q[2]))
 		else:
-			_stanice(q[0], nej_s(q[1]), q[2])
+			H.stavby.skupina("st_%d" % stanice.size(), [self], func(): _stanice(q[0], nej_s(q[1]), q[2]))
+		await H._krok(0.55 + stanice.size() * 0.004, "Stavím nádraží")
+	usekem = false
 	H.stavby.skupina("odst", [self], _odstavna)
 	H.stavby.skupina("+odst", [self], _odstavna)
+	usekem = true
 	_zhlavi()
 	_postav_sever()
+	H.stavby.skupina("st_%d" % stanice.size(), [self], func(): _stanice(KOLEJOV_ST[0], nej_s(KOLEJOV_ST[1]), true))
 	await H._krok(0.59, "Vlaky vyjíždějí")
 	for i in range(VLAKY.size()):
 		_vlak(i)
 	for x in stanice:
-		if x["velka"]:
-			H.stavby.uvnitr("hl_n", func(): _rad_cedule(x))
-		else:
-			_rad_cedule(x)
+		H.stavby.uvnitr("hl_n" if x["velka"] else "st_%d" % stanice.find(x), func(): _rad_cedule(x))
 		_sluc(x["u"])
 	await H._krok(0.63, "Sázím stromy")
 	_trasy()
@@ -821,19 +876,8 @@ func _stozary():
 			S.append(Transform3D(bas, Vector3(a.x, 3.6, a.y)))
 			sloupy.append(a)
 			R.append(Transform3D(bas * Basis.from_scale(Vector3(a.distance_to(b) / 5.6, 1, 1)), Vector3((a.x + b.x) * 0.5, DRAT + 0.98, (a.y + b.y) * 0.5)))
-	for q in [[S, Vector3(0.22, 7.2, 0.22)], [R, Vector3(5.6, 0.07, 0.07)]]:
-		var mm = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = BoxMesh.new()
-		mm.mesh.size = q[1]
-		mm.instance_count = q[0].size()
-		for i in range(q[0].size()):
-			mm.set_instance_transform(i, q[0][i])
-		var m = MultiMeshInstance3D.new()
-		m.multimesh = mm
-		m.material_override = H._barva(Color(0.45, 0.49, 0.5))
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
+	_mnoho_kv(S, Vector3(0.22, 7.2, 0.22), Color(0.45, 0.49, 0.5), 0.0)
+	_mnoho_kv(R, Vector3(5.6, 0.07, 0.07), Color(0.45, 0.49, 0.5), 0.0)
 	for t in S:
 		var cs = CollisionShape3D.new()
 		cs.shape = BoxShape3D.new()
@@ -1083,7 +1127,7 @@ func _stanice(jm, s, zn, osa: Variant = null):
 	stanice.append({"jm": jm, "s": s, "nova": osa != null, "sk": [nej_k(0, c), nej_k(1, c + -r * KO), -1.0], "zn": zn, "velka": velka, "p": ven, "u": u, "hod": hod, "led": led, "lide": lide, "lt": [0.0, 0.0], "L": L, "hl": {},
 		"nast": [u.transform * Vector3(0, 0.55, 3.4), u.transform * Vector3(0, 0.55, -KO - 3.4), u.transform * Vector3(0, 0.55, -KO - 3.4)]})
 	# cesticka k silnici
-	var kam = {"Těsto hl. n.": Vector2(ven.x, -19), "Nádraží Eko": Vector2(ven.x, ven.z - 9.0), "Nádraží Kamenice": Vector2(ven.x, 133), "Bohumín nad Ještědem": Vector2(ven.x, 412), "Těsto město": Vector2(171, ven.z), "Hradějčín": Vector2(ven.x, 143)}.get(jm, Vector2(ven.x, -98.5))
+	var kam = {"Těsto hl. n.": Vector2(ven.x, -19), "Nádraží Eko": Vector2(ven.x, ven.z - 9.0), "Kolejov": Vector2(ven.x, 405), "Nádraží Kamenice": Vector2(ven.x, 133), "Bohumín nad Ještědem": Vector2(ven.x, 412), "Těsto město": Vector2(171, ven.z), "Hradějčín": Vector2(ven.x, 143)}.get(jm, Vector2(ven.x, -98.5))
 	if osa != null and jm != SEVER[0][0]:       # chodnik az k nejblizsi silnici
 		while kam.y < 120.0 and minf(H.osada.od_cest(kam.x, kam.y), H.mesto.od_silnice(kam.x, kam.y)) > 5.5:
 			kam.y += 1.0
@@ -1370,6 +1414,7 @@ func _rad_cedule(x):
 
 # ------------------------------------------------------------ SEVERNI TRAT: dve rovne koleje vedle sebe, vlaky jezdi tam a zpatky
 const SZ = -130.0            # osa koleje 2; kolej 1 je o KO metru severneji
+const KOLEJOV_ST = ["Kolejov", Vector2(-325, 430)]      # zastavka na znameni, prestup na tramvaj; index 10
 const SEVER = [["Těsto sever", -60.0], ["Derby nádraží", -232.0], ["Horní Kamenice", -650.0], ["Hradějčín sever", -1260.0]]
 var nav_sev = []             # [navestidlo, od, do]: cerv, kdyz v useku x (na te koleji) neco je
 
@@ -1583,7 +1628,7 @@ func _postav_sever():
 	_mnoho_kv(S, Vector3(0.22, 7.2, 0.22), Color(0.45, 0.49, 0.5), 0.0)
 	_mnoho_kv(P, Vector3(0.07, 0.07, KO + 11.2), Color(0.45, 0.49, 0.5), 0.0)
 	for q in SEVER:
-		_stanice(q[0], 0.0, false, Vector2(q[1], SZ))
+		H.stavby.skupina("st_%d" % stanice.size(), [self], func(): _stanice(q[0], 0.0, false, Vector2(q[1], SZ)))
 	# navestidla: odjezdova na konecnych a oddilova na trati
 	var LA = Q["LA"]
 	var na = _nej2(Q["A"], Vector2(-480, SZ - KO)) - Q["a0"]
@@ -1598,14 +1643,14 @@ func _kv_sev(p, v, m):
 	mi.position = p
 	mi.visibility_range_end = 330.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	_kam(Vector2(p.x, p.z)).add_child(mi)
 
 # ------------------------------------------------------------ VLAKY A JIZDNI RAD
 # Poloha kazdeho vlaku je dana hernim casem. Vyjizdi z hlavniho nadrazi v "off" a pak kazdych "cyk" minut.
 const SOUPRAVY = {
 	"r": {"druh": "R", "jm": "RegioPanter", "cyk": 480.0, "vm": 28.0, "zr": 1.4, "pul": 26.6, "stavi": [0, 3, 5], "ceka": {3: 126.0}, "vozy": [["panter", 13.2, 13.2, 9.6, false], ["panter", -13.2, 13.2, 9.6, true]], "ledy": [[-3.3, 2.93], [5.3, 2.93]], "celo": Vector3(11.96, 2.86, 1.0), "oci": Vector3(0.6, 0.62, 0.82)},
 	"os": {"druh": "Os", "jm": "Regionova", "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 14.7, "stavi": [0, 2, 3, 4, 5], "vozy": [["v814", 7.0, 7.3, 4.45, false], ["v814", -7.0, 7.3, 4.45, true]], "ledy": [[3.4, 2.82]], "celo": Vector3(6.8, 2.965, 1.2), "oci": Vector3(-0.4, 0.72, 0.85)},
-	"tur": {"druh": "Lo", "jm": "Lokálka", "stoji": 12.0, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 7.7, "stavi": [0, 1, 2, 3, 4, 5], "vozy": [["v809", 0.0, 7.6, 4.0, false]], "ledy": [[-3.9, 2.82], [3.9, 2.82]], "celo": Vector3(6.75, 2.95, 1.0), "oci": Vector3(0.3, 0.75, 0.85)},
+	"tur": {"druh": "Lo", "jm": "Lokálka", "stoji": 12.0, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 7.7, "stavi": [0, 1, 2, 3, 4, 5, 10], "vozy": [["v809", 0.0, 7.6, 4.0, false]], "ledy": [[-3.9, 2.82], [3.9, 2.82]], "celo": Vector3(6.75, 2.95, 1.0), "oci": Vector3(0.3, 0.75, 0.85)},
 	"sys": {"druh": "Sp", "jm": "Sysel a 854", "cyk": 480.0, "vm": 20.0, "zr": 1.2, "pul": 51.6, "stavi": [], "vozy": [["v854", 38.6, 12.8, 8.6, false], ["vagon_mb", 13.0, 12.7, 8.6, false], ["vagon_mb", -12.6, 12.7, 8.6, true], ["sysel", -38.3, 12.8, 8.4, true]], "ledy": [[-7.7, 2.86], [7.7, 2.86]], "celo": Vector3(12.47, 3.24, 1.0), "obrat": true, "celo2": Vector3(11.5, 3.12, 1.0), "oci": Vector3(0.25, 0.72, 0.82), "oci_sysel": Vector3(-0.7, 0.84, 0.95)},
 	"rs": {"druh": "Os", "jm": "RegioPanter", "obrat": true, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 26.6, "stavi": [], "vozy": [["panter", 13.2, 13.2, 9.6, false], ["panter", -13.2, 13.2, 9.6, true]], "ledy": [[-3.3, 2.93], [5.3, 2.93]], "celo": Vector3(11.96, 2.86, 1.0), "celo2": Vector3(11.96, 2.86, 1.0), "oci": Vector3(0.6, 0.62, 0.82)},
 	"oss": {"druh": "Os", "jm": "Regionova", "obrat": true, "cyk": 480.0, "vm": 20.0, "zr": 1.4, "pul": 14.7, "stavi": [], "vozy": [["v814", 7.0, 7.3, 4.45, false], ["v814", -7.0, 7.3, 4.45, true]], "ledy": [[3.4, 2.82]], "celo": Vector3(6.8, 2.965, 1.2), "celo2": Vector3(6.8, 2.965, 1.2), "oci": Vector3(-0.4, 0.72, 0.85)}}
@@ -1625,6 +1670,7 @@ const LED_UV = {"tdbt": [[9.975, 3.38, 0.0, -1, 0.94], [-9.975, 3.38, 0.0, 1, 0.
 const OCI = {"tdbt": Vector3(-8.35, 0.86, 0.66), "tdbdk": Vector3(-8.35, 0.86, 0.66), "tdjid": Vector3(-8.5, 0.86, 0.72), "tdspa": Vector3(-1.0, 1.24, 0.9), "td90": Vector3(-8.35, 0.86, 0.66), "td8": Vector3(-2.6, 0.78, 0.7), "td20": Vector3(-3.4, 0.78, 0.7), "td20b": Vector3(-3.4, 0.78, 0.7)}
 const VLAKY = [["r", 1, 0.0, "R 801"], ["r", 1, 240.0, "R 803"], ["tur", 0, 0.0, "Lo 8091"], ["os", 0, 120.0, "Os 8141"], ["tur", 0, 240.0, "Lo 8093"], ["sys", 2, 300.0, "Sp 1854"], ["rs", 3, 70.0, "Os 7201"], ["oss", 3, 310.0, "Os 7203"]]
 const ODJ809 = 230.0          # 3:50 odjizdi 809 z Hradejcina do Kamenice, abych stihl autobus 94 a smenu od 6:00
+const ZDRZ_KOL = 12.0 + 20.0 / 1.4      # o kolik drive vyjizdi vlaky, ktere stavi v Kolejove; ostatni jezdi postaru
 const R_POSUN = 25.0          # rychliky proti ostatnim vlakum: projizdeji Hradejcinem, kdyz souprava se Syslem ceka na vyhybky
 const STOJI = 16.0
 var vlaky = []
@@ -1647,7 +1693,7 @@ func prijezdy(st, n):
 				for k in range(3):
 					L.append([o + k * v["cyk"], v, od, Z[j]])
 	L.sort_custom(func(a, b): return a[0] < b[0])
-	return L.slice(0, n).map(func(x): return [cas_text(cas + x[0] + 0.01), x[1]["cislo"] + " " + x[1]["jm"].get_slice(" ", 0), "z: " + kratce(x[2]), str(kolej(x[1], x[3])), "za %d min" % int(x[0])])
+	return L.slice(0, n).map(func(x): return [cas_text(cas + x[0] + 0.01), x[1]["cislo"] + " " + x[1]["jm"].get_slice(" ", 0), "z: " + kratce(x[2]), str(kolej(x[1], x[3])), "výluka, bus NB" if H.zel != null and H.zel.zavreno_pred(x[1], st) else "za %d min" % int(x[0])])
 
 func kolej(v, z = null):
 	if v["k"] < 2:
@@ -1797,6 +1843,8 @@ func zpozdeni(v):
 	return int(H.sez.namraza) + (int(ch / 14.0) if ch > 60.0 and ch < D * 0.75 else 0)
 
 func kde(v):
+	if v.get("skr_den", false):
+		return "nejede, výluka"
 	var zp = zpozdeni(v)
 	if zp >= 3 and v["stav"] == "" and not v.get("ceka", false):
 		return "zpoždění %d min" % zp
@@ -1836,7 +1884,7 @@ func odjezdy(st, n):
 				for k in range(3):
 					L.append([o + k * v["cyk"], v, k == 0, z])
 	L.sort_custom(func(a, b): return a[0] < b[0])
-	L = L.slice(0, n).map(func(x): return [cas_text(cas + x[0] + 0.01), x[1]["cislo"] + " " + x[1]["jm"].get_slice(" ", 0), smer_jm(x[1], st, x[3]), str(kolej(x[1], x[3])), kde(x[1]) if x[2] else ""])
+	L = L.slice(0, n).map(func(x): return [cas_text(cas + x[0] + 0.01), x[1]["cislo"] + " " + x[1]["jm"].get_slice(" ", 0), smer_jm(x[1], st, x[3]), str(kolej(x[1], x[3])), "výluka, bus NB" if H.zel != null and H.zel.zavreno_za(x[1], st) else (kde(x[1]) if x[2] else "")])
 	if st == 0 and H.stavby.vyluka_k() > 0:
 		for x in L:
 			if x[3] == str(H.stavby.vyluka_k()):
@@ -1860,7 +1908,7 @@ func _vlak(i):
 	var S = SOUPRAVY[Q[0]]
 	var v = {"i": i, "typ": Q[0], "k": Q[1], "off": Q[2], "cislo": Q[3], "jm": S["jm"], "druh": S["druh"], "cyk": S["cyk"], "pul": S["pul"], "s": 0.0, "v": 0.0, "auta": [], "stav": "", "t": 0.0, "posk": 0.0, "k_": 0.0, "stoji": -1, "houk": 0.0, "zad": [], "led": [], "vyk": 0.0, "dv": false, "svet": [], "sm": 0.0}
 	_rad(v)
-	v["off"] = fposmod(Q[2] + ODJ809 - _odj5() + (R_POSUN if Q[0] == "r" else 0.0), S["cyk"])
+	v["off"] = fposmod(Q[2] + ODJ809 - _odj5() + (R_POSUN if Q[0] == "r" else 0.0) + (0.0 if 10 in S["stavi"] else ZDRZ_KOL), S["cyk"])
 	vlaky.append(v)
 	v["s"] = plan(i)[0]
 	_souprava(v, S)
@@ -2055,6 +2103,35 @@ func _umisti(v, _delta):
 		a["b"].global_transform = T
 	_mechy_krok(v)
 
+func _vyluka_krok(v, delta):
+	# kde vlak pri vyluce opravdu je; true = zrovna neni videt
+	var p0 = v.get("pz", 0.0)
+	var s0 = v.get("skr", false)
+	var p = H.zel.posun(v)
+	var sk = v.get("skok", 0.0)
+	if not s0 and not v["skr"] and v.has("pz") and absf(p + sk - p0) > 4.0 and v["auta"][0]["b"].global_position.distance_to(H.mesto._kde()) < 300.0 and absf(p + sk - p0) < 90.0:
+		sk = p0 - p              # vlak pred hracem neposkoci, pomalu dojede
+	v["skok"] = move_toward(sk, 0.0, delta * 5.0)
+	v["pz"] = p + v["skok"]
+	if v["skr"] != s0:
+		for a in v["auta"]:
+			a["b"].visible = not v["skr"]
+			a["b"].collision_layer = 0 if v["skr"] else 4 | 2
+		_umisti(v, delta)
+	if jedu != null and jedu["v"] == v and (v["skr"] or v["stoji"] >= 0 and v["dvo"] > 0.9 and H.zel.zavreno_za(v, v["stoji"])):
+		_ven("Dál vlak nejede. " + H.zel.zprava())
+	if not v["skr"]:
+		return false
+	for nm in ["zi", "zv"]:
+		if v[nm].playing:
+			v[nm].stop()
+	v["sl"].visible = false
+	if v.has("sl2"):
+		v["sl2"].visible = false
+	v["dv"] = false
+	_dvere_vlaku(v, delta)
+	return true
+
 func vlak_krok(v, delta):
 	var D = K[v["k"]]["DL"]
 	_znameni(v)
@@ -2109,6 +2186,8 @@ func vlak_krok(v, delta):
 					volno = false
 			if volno and P[1] < 0:
 				_oprav_vlak(v, st)
+	if H.zel != null and _vyluka_krok(v, delta):
+		return
 	var dl = v["auta"][0]["b"].global_position.distance_to(H.mesto._kde())
 	v["sl"].visible = [0.0, 0.5, 1.0, tma][H.noc] > 0.35 and v["stav"] != "vrak" and dl < 130.0
 	if v.has("sl2"):
@@ -2127,8 +2206,8 @@ func vlak_krok(v, delta):
 	if v["v"] > 3.0 and v["lis"] and (jedu == null or jedu["v"] != v):
 		v["lis"] = false
 	v["houk"] -= delta
-	if v["v"] > 3.0 and v["houk"] <= 0.0:
-		var celo = v["s"] + v["pul"]
+	if v["v"] > 3.0 and v["houk"] <= 0.0 and not v.get("zpet", false):
+		var celo = v["s"] + v["pul"] + v.get("pz", 0.0)
 		for p in prejezdy:
 			for y in psk(p, v["k"]):
 				var d = fposmod(y - celo, D)
@@ -2422,7 +2501,7 @@ func vlak_u_me() -> Variant:
 	if H.v_aute != null or jedu != null:
 		return null
 	for v in vlaky:
-		if v["stoji"] >= 0 and stanice[v["stoji"]]["nast"][0].distance_to(H.hrac.global_position) < 64.0:
+		if v["stoji"] >= 0 and not v.get("skr", false) and stanice[v["stoji"]]["nast"][0].distance_to(H.hrac.global_position) < 64.0:
 			for j in range(v["auta"].size()):
 				var o = v["auta"][j]["b"].global_transform.affine_inverse() * H.hrac.global_position
 				if CELA.has(v["auta"][j]["q"][0]) and absf(o.z) < 4.6 and absf(o.x) < v["auta"][j]["q"][2] + 0.6 and o.y > -0.2:
@@ -2447,6 +2526,9 @@ func co():
 	if n90_u_me() != null:
 		return "vlak90"
 	if jedu != null:
+		var zk = H.zav.vlak_co(jedu) if H.zav != null else ""
+		if zk != "":
+			return zk
 		var v = jedu["v"]
 		if v["stoji"] >= 0 or v["v"] < 0.1:
 			return "vlak_ven"
@@ -2468,6 +2550,9 @@ func tukni():
 		else:
 			_nastup90()
 		return
+	if jedu != null and H.zav != null and H.zav.POPIS.has(co()):
+		H.zav.vlak_udelej(co())
+		return
 	if jedu != null:
 		var v = jedu["v"]
 		if co() == "vlak_sed":
@@ -2483,6 +2568,9 @@ func tukni():
 		return
 	var x: Variant = vlak_u_me()
 	if x == null:
+		return
+	if H.zel != null and H.zel.zavreno_za(x[0], x[0]["stoji"]):
+		H.zprava("Tady vlak končí. " + H.zel.zprava(), 6.0)
 		return
 	jedu = {"v": x[0], "j": x[1], "yaw": x[0]["auta"][x[1]]["b"].global_rotation.y, "st": -1}
 	H.hrac.yaw = jedu["yaw"] - PI * 0.5 - 0.7
@@ -2556,7 +2644,7 @@ func _dvere_vlaku(v, delta):
 			a["ot"] = []
 			for q in _dv_data(a["q"][0]):
 				# jen dvere, pred kterymi je opravdu nastupiste
-				if q["z"] == a["st"] and absf((T * (a["m"].global_transform * Vector3(q["d"], 0, 0))).x) < x["L"] * 0.5 - 0.2:
+				if q["z"] == a["st"] and absf((T * (a["m"].global_transform * Vector3(q["d"], 0, 0))).x) < x["L"] * 0.5 - 0.2 and (H.zel == null or H.zel.nast_ok(v["stoji"], (T * (a["m"].global_transform * Vector3(q["d"], 0, 0))).x)):
 					a["ot"].append(q)
 			if a["ot"].is_empty():
 				continue
@@ -2862,7 +2950,7 @@ func chuze_vlakem(pohyb, delta, bezi):
 		H.osada.kolejov.tram.chuze(pohyb, delta, bezi)
 		return
 	# prochazka celou soupravou, prechody vedou i pres Sysla a 854
-	if jedu == null or jedu.has("n90"):
+	if jedu == null or jedu.has("n90") or H.zav != null and H.zav.spim:
 		return
 	var v = jedu["v"]
 	if pohyb.length() < 0.15:
@@ -3179,7 +3267,7 @@ func cis(ln):
 	# jak se linka jmenuje na tabulich
 	if ln > 100:
 		return str(ln % 100)
-	return {91: "A1", 95: "NB", 25: "24", 26: "24", 27: "24"}.get(ln, str(ln))
+	return {91: "A1", 95: "NB", 96: "NB", 97: "NB", 25: "24", 26: "24", 27: "24"}.get(ln, str(ln))
 
 # ------------------------------------------------------------ LINKA NB: nahradni bus po nehode na prejezdu
 var nb_do = -1e9
@@ -3196,6 +3284,11 @@ func nb_start(proc = "na trati"):
 	get_tree().create_timer(9.0).timeout.connect(func(): if ticho(): hlas_rada(["gong", "nb_info"]))
 
 func zast_jm(T, s):
+	if T.has("jmena"):
+		for z in T["jmena"]:
+			if absf(z - s) < 8.0:
+				return T["jmena"][z]
+		return ""
 	var q = na_trase(T, s)
 	for z in H.zastavky:
 		if z["p"].distance_to(q) < 8.0:
@@ -3362,7 +3455,7 @@ func _zpozdeni(n):
 	return e - T["prof"][clampi(int(n["s"] / 2.0), 0, T["prof"].size() - 1)]
 
 func _novy_spoj(ln, S, o, s0, e):
-	var n = _npc_novy("c10" if LINKY_J[ln % 100][0] == "t30" and H.sez.vyluka() else LINKY_J[ln % 100][0], BARVY_L[ln % 100]) if ln > 100 else _npc_novy("p20" if ln == 94 else ("autobus" if ln == 95 else ("c10" if H.sez.vyluka() else "t30")), {90: Color(0.08, 0.14, 0.4), 91: Color(0.05, 0.4, 0.3), 94: Color(0.75, 0.5, 0.08), 24: Color(0.1, 0.42, 0.16), 25: Color(0.1, 0.42, 0.16), 26: Color(0.1, 0.42, 0.16), 27: Color(0.1, 0.42, 0.16), 95: Color(0.75, 0.12, 0.1)}[ln])
+	var n = _npc_novy("c10" if LINKY_J[ln % 100][0] == "t30" and H.sez.vyluka() else LINKY_J[ln % 100][0], BARVY_L[ln % 100]) if ln > 100 else _npc_novy("p20" if ln == 94 else ("autobus" if ln in [95, 96, 97] else ("c10" if H.sez.vyluka() else "t30")), {90: Color(0.08, 0.14, 0.4), 91: Color(0.05, 0.4, 0.3), 94: Color(0.75, 0.5, 0.08), 24: Color(0.1, 0.42, 0.16), 25: Color(0.1, 0.42, 0.16), 26: Color(0.1, 0.42, 0.16), 27: Color(0.1, 0.42, 0.16), 95: Color(0.75, 0.12, 0.1), 96: Color(0.85, 0.45, 0.05), 97: Color(0.85, 0.45, 0.05)}[ln])
 	n["l90"] = ln
 	n["odj_m"] = o
 	n["zpo"] = 0.0
@@ -3503,6 +3596,8 @@ func sedim():
 			H.hrac.global_position.y = lerpf(H.hrac.global_position.y, jedu["od"], clampf(jedu["nt"] / 0.45, 0.0, 1.0))
 	else:
 		H.hrac.global_position = a["m"].global_transform * o
+	if H.zav != null and H.zav.spim:
+		H.zav.lezim()
 	var y = b.global_rotation.y
 	H.hrac.yaw += wrapf(y - jedu["yaw"], -PI, PI)
 	jedu["yaw"] = y
@@ -3529,7 +3624,7 @@ func sedim():
 					hlas_rada(["n_12"] if z["st"] == 0 else ["gong", "vl_" + KLIC[z["st"]]] + (["znameni"] if z["zn"] else []))
 				break
 
-const KLIC = ["tovarna", "derby", "vrak", "naves", "ctvrt", "hradejcin", "tsever", "tderby", "hkam", "hsever"]
+const KLIC = ["tovarna", "derby", "vrak", "naves", "ctvrt", "hradejcin", "tsever", "tderby", "hkam", "hsever", "kolejov"]
 var hl_p = null
 var hl_fronta = []
 var hlaseno = []
@@ -3589,6 +3684,8 @@ func _rozhlas(i):
 			hlas_rada(["n_18" if vitani_i % 2 == 0 else "n_16"])
 			vitani_i += 1
 	for v in vlaky:
+		if v.get("skr_den", false):
+			continue
 		if v["stav"] != "":          # znicena souprava: zpozdeni a nahradni doprava
 			if cas_r - vyluka_t > 150.0 and ticho():
 				vyluka_t = cas_r
@@ -3622,22 +3719,27 @@ func _rozhlas(i):
 		if v["k"] >= 2 or x["nova"]:
 			continue
 		var d = fposmod(x["sk"][v["k"]] - v["s"], D)
-		if not stavi and d < 190.0 and d > 60.0 and v["v"] > 3.0 and x["hl"].get(klic, -99.0) + 40.0 < cas_r:
+		if not stavi and not v.get("skr", false) and d < 190.0 and d > 60.0 and v["v"] > 3.0 and x["hl"].get(klic, -99.0) + 40.0 < cas_r:
 			x["hl"][klic] = cas_r
 			hlas_rada(["n_17"])
 
 # ------------------------------------------------------------ PREJEZDY
 func prejezd_krok(p, delta):
 	var zav = false
-	for v in vlaky:
+	for v in vlaky if H.zav == null else vlaky + H.zav.nakl():
+		if v.get("skr", false):
+			continue
 		var D = K[v["k"]]["DL"]
+		var s = v["s"] + v.get("pz", 0.0)
 		if v["stav"] == "vrak" and v["v"] < 0.1:
 			for y in psk(p, v["k"]):
-				if absf(wrapf(v["s"] - y, -D * 0.5, D * 0.5)) < v["pul"] + 9.0:
+				if absf(wrapf(s - y, -D * 0.5, D * 0.5)) < v["pul"] + 9.0:
 					zav = true
 			continue
 		for y in psk(p, v["k"]):
-			var d = fposmod(y - (v["s"] + v["pul"]), D)
+			var d = fposmod(y - (s + v["pul"]), D)
+			if v.get("zpet", false):       # pri vyluce couva
+				d = fposmod(s - v["pul"] - y, D)
 			if (d < maxf(120.0, v["v"] * 8.5) and (v["v"] > 0.5 or d < 14.0)) or d > D - v["pul"] * 2.0 - 7.0:
 				zav = true
 	if zav != p["zavreno"]:
@@ -4666,6 +4768,20 @@ func krok(delta, _m):
 	npc_krok(delta)
 	H.osada.kolejov.krok(delta)
 	H.stavby.krok(delta)
+	if H.zel != null:
+		H.zel.krok(delta)
+		H.zel.hybej(delta)
+	if H.pan != null:
+		H.pan.krok(delta)
+	if H.sml != null:
+		H.sml.krok(delta)
+	if H.kus != null:
+		H.kus.krok(delta)
+	if H.vyp != null:
+		H.vyp.krok(delta)
+		H.tvs.krok()
+	if H.zav != null:
+		H.zav.krok(delta)
 	pomackej_krok()
 	hod_t -= delta
 	if hod_t <= 0.0:

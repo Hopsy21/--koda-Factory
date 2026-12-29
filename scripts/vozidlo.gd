@@ -269,6 +269,11 @@ func priprav(typ_, hra):
 	typ = typ_
 	H = hra
 	T = TYPY[typ]
+	nova89 = typ == "t89" and _moje89()
+	if nova89:                  # vlastni T89 je zdrava, nic na ni nezlobi
+		T = T.duplicate()
+		T.erase("krehky")
+		T["jm"] = "Kocour T89 vlastní stavba (kloubový)"
 	druh = DRUH[typ]
 	mass = T["hmot"]
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -296,6 +301,8 @@ func priprav(typ_, hra):
 				n.owner = mdl
 				n.position = q[1]
 	mdl.transform = Transform3D(MDL, Vector3.ZERO)
+	if typ == "t89":
+		celky = Rozpad89.pridej(mdl)
 	add_child(mdl)
 	for b in T["box"]:
 		var cs = CollisionShape3D.new()
@@ -305,6 +312,8 @@ func priprav(typ_, hra):
 		cs.position = MDL * Vector3((b[0] + b[3]) * 0.5, (b[1] + b[4]) * 0.5, (b[2] + b[5]) * 0.5)
 		add_child(cs)
 	_materialy()
+	if nova89:
+		H.kus.vzhled(self) if H.kus != null else preload("res://scripts/t89.gd").new().vzhled(self)
 	for k in ["PL", "PP", "ZL", "ZP"]:
 		var u = mdl.find_child("Kolo_" + k, true, false)
 		var w = VehicleWheel3D.new()
@@ -326,13 +335,13 @@ func priprav(typ_, hra):
 		w.add_child(u)
 		u.transform = Transform3D(MDL, Vector3.ZERO)
 		kola[k] = w
-	var L = DILY_AUTO if druh == "auto" else EXTRA[druh] + DILY_BUS + (DILY_KLOUB if T.has("kloub") else [])
+	var L = seznam_dilu(typ)
 	for d in L:
 		var uz = []
 		var dom = {}
 		for nm in d[2]:
 			for n2 in [nm, nm + "2"]:
-				if n2 != nm and not nm in ["Skla", "Sedacky_Z", "Napravy"]:
+				if n2 != nm and (typ == "t89" or not nm in ["Skla", "Sedacky_Z", "Napravy"]):
 					continue
 				var u = find_child(n2, true, false)
 				if u != null:
@@ -356,9 +365,29 @@ func priprav(typ_, hra):
 	_vybava()
 	_efekty()
 	lakuj(T["lak"])
+	if nova89:
+		_cizi("motor", "c10")
 	if T.has("krehky"):
 		_zlobici()
 		zestarni()
+
+const Rozpad89 = preload("res://scripts/rozpad89.gd")
+var celky = []               # T89: [puvodni velka sit, [jeji kusy]]
+
+static func seznam_dilu(t_):
+	# z ceho se vuz sklada
+	if DRUH[t_] == "auto":
+		return DILY_AUTO
+	return Rozpad89.seznam() if t_ == "t89" else EXTRA[DRUH[t_]] + DILY_BUS + (DILY_KLOUB if TYPY[t_].has("kloub") else [])
+
+func _celky_krok():
+	# cely vuz kresli puvodni site; kdyz neco chybi nebo je pomackane, ukazou se jednotlive kusy
+	for q in celky:
+		var cely = q[1].all(func(u): return u.visible and not u.top_level and not u.has_meta("puvodni") and not u.has_meta("mat"))
+		if (q[0].layers == 1) != cely:
+			q[0].layers = 1 if cely else 0
+			for u in q[1]:
+				u.layers = 0 if cely else 1
 
 func _materialy():
 	var hot = {}
@@ -406,14 +435,20 @@ func _telo(kam):
 	vnitrek.collision_mask = 0
 	kam.add_child(vnitrek)
 
+func _doma(u):
+	for id in dily:
+		if dily[id]["domov"].has(u):
+			return dily[id]["domov"][u]
+	return u.transform
+
 func _domov_v(u):
 	# domovska poloha uzlu vuci vozidlu
 	var M = Transform3D(MDL, Vector3.ZERO)
-	var d = u.transform
-	for id in dily:
-		if dily[id]["domov"].has(u):
-			d = dily[id]["domov"][u]
+	var d = _doma(u)
 	var r = u.get_parent()
+	while r is MeshInstance3D:          # volant a rucky patri k pultu
+		d = _doma(r) * d
+		r = r.get_parent()
 	if cl2 != null and r == cl2:
 		return M * Transform3D(Basis.IDENTITY, Vector3(KL_X, 0, 0)) * d
 	if r == mdl or (r != null and r.get_parent() == mdl):      # model ma pod korenem jeste jeden uzel
@@ -482,9 +517,11 @@ func _kloub():
 	cl2.rotation.y = cl_uhel
 	cl_tvar.transform = Transform3D(MDL, Vector3.ZERO) * cl2.transform * Transform3D(MDL.inverse(), Vector3(-3.75, 1.55, 0))
 	var ujel = (cl_naprava - stara).dot(-d)
-	if dily.has("kola3") and dily["kola3"]["je"] and not dily["kola3"]["leti"] and absf(ujel) < 1.0:
-		for u in dily["kola3"]["uzly"]:
-			u.rotate_object_local(Vector3.BACK, -ujel / T["r"])
+	if absf(ujel) < 1.0:
+		for id in ["kola3", "kola3p"]:
+			if dily.has(id) and dily[id]["je"] and not dily[id]["leti"]:
+				for u in dily[id]["uzly"]:
+					u.rotate_object_local(Vector3.BACK, -ujel / T["r"])
 	if absf(cl_uhel - mech_u) > 0.006:
 		_mechy()
 
@@ -998,7 +1035,7 @@ func jde_na(id):
 	for p in dily[id]["potreba"]:
 		if not dily[p]["je"]:
 			return dily[p]["jm"]
-	return ""
+	return "díl z vrakoviště" if dily[id].get("pryc", false) else ""
 
 func brani(id):
 	# ktery namontovany dil brani demontazi
@@ -1055,6 +1092,7 @@ func _hotovo(id):
 	var d = dily[id]
 	d["leti"] = false
 	d["je"] = true
+	d.erase("pryc")
 	d["dotah"] = maxf(d["dotah"], 0.3)
 	for u in d["uzly"]:
 		u.top_level = false
@@ -1080,12 +1118,37 @@ func dotahni(id, k):
 func stav_dilu(id):
 	return dily[id]["zdravi"] / dily[id]["max"]
 
+var nova89 = false
+func _moje89():
+	var q = (H.zav.vr if H.zav != null and not H.zav.vr.is_empty() else H.zav_s.get("vr", {})).get("t89")
+	return q is Dictionary and bool(q.get("ted", false))
+
 func hotovost():
 	var n = 0
 	for id in dily:
 		if dily[id]["je"]:
 			n += 1
 	return float(n) / dily.size()
+
+func najdi_dil(S, id):
+	# kde ve skladu lezi dil, ktery sem patri
+	for i in range(S.size()):
+		if S[i]["id"] == id and (S[i]["typ"] == "t89" or id == "motor" and S[i]["typ"] == "c10") and (id != "motor" or S[i]["typ"] == dily[id].get("typ", typ)):
+			return i
+	return -1
+
+func chybi_dilu():
+	return dily.values().filter(func(d): return d.get("pryc", false)).size()
+
+func doplneni(S):
+	# prodane a ulozene dily T89 se nevrati samy; co je ve skladu, to se vezme
+	for id in poradi:
+		if dily[id].get("pryc", false):
+			var i = najdi_dil(S, id)
+			if i >= 0:
+				S.remove_at(i)
+				dily[id].erase("pryc")
+				dily[id]["zdravi"] = dily[id]["max"]
 
 func oprav_vse():
 	for v in volne:
@@ -1094,6 +1157,8 @@ func oprav_vse():
 	volne.clear()
 	for id in poradi:
 		var d = dily[id]
+		if d.get("pryc", false):
+			continue
 		if not d["je"]:
 			d["leti"] = false
 			namontuj(id, true)
@@ -1101,10 +1166,14 @@ func oprav_vse():
 		d["dotah"] = 1.0
 		for u in d["uzly"]:
 			_narovnej(u)
-	for nk in ["Karoserie", "Karoserie2"]:
+	for nk in ["Karoserie", "Karoserie2"] if typ != "t89" else ["Karoserie__z", "Karoserie2__z"]:
 		if mdl.find_child(nk, true, false) != null:
 			_narovnej(mdl.find_child(nk, true, false))
 	porucha = false
+	demolice = false
+	preval = 0
+	kul_strecha = 0
+	kuli = false
 	bouly.clear()
 	_cekaji.clear()
 	_hotove.clear()
@@ -1175,6 +1244,8 @@ func otevreno(sk):
 
 # ------------------------------------------------------------ JIZDA
 func proc_nejede():
+	if demolice:
+		return "Vůz je zdemolovaný. Oprav ho v dílně."
 	if vyhorely:
 		return "Vůz vyhořel. Oprav ho v dílně."
 	if porucha and dily["motor"]["je"] and ohen <= 0.0 and not prevraceny:
@@ -1186,7 +1257,7 @@ func proc_nejede():
 	for id in ["motor", "baterie", "palubka", "napravy"]:
 		if not dily[id]["je"]:
 			return "Chybí: " + dily[id]["jm"]
-	for id in ["kolo_pl", "kolo_pp", "kolo_zl", "kolo_zp"]:
+	for id in ["kolo_pl", "kolo_pp", "kolo_zl", "kolo_zp"] + (["napr_1", "napr_3", "kola3", "kola3p", "kardan", "volant"] if typ == "t89" else []):
 		if not dily[id]["je"]:
 			return "Chybí: " + dily[id]["jm"]
 	if stav_dilu("motor") <= 0.12:
@@ -1248,7 +1319,7 @@ func _physics_process(delta):
 	var bz = brzdi if ridic or ai else 0.0
 	zpet = bezi and bz > 0.0 and v < 0.6
 	if druh == "trolejbus":
-		tyce_nahore = dily["sberace"]["je"] and not sber_dole and H.trolej_blizko(global_position) < (4.9 if tyce_nahore else 4.2)
+		tyce_nahore = dily["sberace"]["je"] and (typ != "t89" or dily["tyc_l"]["je"] and dily["tyc_p"]["je"]) and not sber_dole and H.trolej_blizko(global_position) < (4.9 if tyce_nahore else 4.2)
 		na_troleji = tyce_nahore and dily["odpory"]["je"] and H.proud
 	var vm = T["vmax"] if mot == T else (T["vmax"] + mot["vmax"]) * 0.5
 	nouze = 0.0 if na_troleji else maxf(0.0, nouze - delta)
@@ -1352,10 +1423,11 @@ func _interier(delta, v):
 			_popis_linky()
 	if displej != null:
 		displej.text = "%d km/h   %s" % [int(absf(v) * 3.6), H.vlaky.cas_text()] if bezi else T["jm"].split(" ", true, 1)[1].get_slice(" (", 0).to_upper() + "   " + H.vlaky.cas_text()
-	var pal = dily["palubka"]["uzly"][0]
+	var pal = dily["palubka"]["uzly"][0] if typ != "t89" else mdl.find_child("Palubka", true, false)
 	var vo = pal.find_child("Volant", true, false)
 	var sk = 0.42 if druh == "auto" else 0.95
-	vo.basis = Basis(Vector3(cos(sk), -sin(sk), 0).normalized(), volant * (2.4 if druh == "auto" else 3.4))
+	if not vo.top_level:
+		vo.basis = Basis(Vector3(cos(sk), -sin(sk), 0).normalized(), volant * (2.4 if druh == "auto" else 3.4))
 	var m = 140.0 if druh == "auto" else 100.0
 	_ruc(pal, "Rucka_rych", absf(v) * 3.6 / m)
 	_ruc(pal, "Rucka_ot", ot * (0.95 if druh != "trolejbus" else 0.0) + (plyn * 0.8 if druh == "trolejbus" and bezi and ridic and ma_proud() else 0.0))
@@ -1372,15 +1444,19 @@ func _interier(delta, v):
 		x.emission_energy_multiplier = 3.5 if blik != 0 and fmod(t, 0.8) < 0.4 else 0.1
 	if druh == "trolejbus" and dily["sberace"]["je"] and not dily["sberace"]["leti"]:
 		for nm in ["Tyc_L", "Tyc_P"]:
-			_tyc(find_child(nm, true, false), nm, delta)
+			var ty = dily["sberace" if typ != "t89" else nm.to_lower()]
+			if ty["je"] and not ty["leti"]:
+				_tyc(find_child(nm, true, false), nm, delta)
 
 func _ruc(pal, nm, k):
 	var u = pal.find_child(nm, true, false)
+	if u.top_level:              # budik lezi na podlaze
+		return
 	u.rotation.x = lerp_angle(u.rotation.x, deg_to_rad(-130.0 + 260.0 * clampf(k, 0.0, 1.0)), 0.25)
 
 func _tyc(u, nm, delta):
 	# sberac mirí na svuj drat, jinak lezi na strese
-	var dom = dily["sberace"]["domov"][u]
+	var dom = dily["sberace" if typ != "t89" else nm.to_lower()]["domov"][u]
 	var cil = dom.basis
 	var G = global_transform * Transform3D(MDL, Vector3.ZERO)
 	if cl2 != null and u.get_parent() == cl2:        # T89 ma sberace az na zadnim clanku
@@ -1468,7 +1544,7 @@ func naraz(bod, sila, sir = 0.0):
 			continue
 		var k = 1.0 - blizko / R
 		d["zdravi"] -= skoda * k / (0.35 + 0.65 * d["dotah"])
-		if id == "skla":             # bocni okna autobusu praskaji po jednom (viz _boule)
+		if id == "skla" or id.begins_with("okno"):             # bocni okna autobusu praskaji po jednom (viz _boule)
 			d["zdravi"] = maxf(d["zdravi"], d["max"] * 0.05)
 			continue
 		if id.begins_with("sklo"):
@@ -1485,8 +1561,13 @@ func naraz(bod, sila, sir = 0.0):
 			if id in ["motor", "napravy", "palubka", "sed_p", "sed_z", "baterie", "zavazadla", "rezerva", "prepazka", "poklop", "sberace", "odpory"]:
 				continue
 			utrhni(id, (global_transform * bod - global_position).normalized() * sila * 0.35)
-	if sila > 2.2:
-		var b = [bod, sila, sir]
+	if kuli:                    # pri kutaleni trpi hlavne plech, motor hned nechytne
+		dily["motor"]["zdravi"] = maxf(dily["motor"]["zdravi"], dily["motor"]["max"] * 0.105)
+	var vys = bod.y > T["box"][-1][4] * 0.75
+	if vys and (kuli or demolice):
+		kul_strecha += 1
+	if sila > 2.2 and not (vys and (kuli and kul_strecha > 3 or demolice)):      # strecha se zmackne, ale zustane videt
+		var b = [bod, minf(sila, 3.6), minf(sir, 0.4)] if vys and kuli else [bod, sila, sir]
 		bouly.append(b)
 		if bouly.size() > 16:
 			bouly.pop_front()
@@ -1535,7 +1616,7 @@ func _pozar(delta):
 		doutna = 0.0
 	var zdr = stav_dilu("motor") if dily["motor"]["je"] else 1.0
 	# zniceny nebo uvareny motor zacne po chvili horet
-	if ohen <= 0.0 and not vyhorely and not freeze and dily["motor"]["je"]:
+	if ohen <= 0.0 and not vyhorely and not freeze and not demolice and dily["motor"]["je"]:
 		if zdr < 0.1 or teplota > 125.0:
 			doutna += delta
 			if doutna > (4.0 if druh != "trolejbus" else 7.0):
@@ -1758,7 +1839,7 @@ var prevraceny = false
 
 func _rozhod(bod, sila):
 	# naraz do boku nebo rohu vuz roztoci pres stranu, vrsek jede setrvacnosti dal
-	if freeze or sila < 5.0:
+	if freeze or sila < 5.0 or kuli:       # kdyz uz se vali, netoci ho dalsi rany sem a tam
 		return
 	nestab = 1.8
 	var bok = absf(bod.x) / (absf(bod.x) + absf(bod.z) * 0.35 + 0.01)
@@ -1777,18 +1858,142 @@ func _prevrat(delta):
 	for k in kola:
 		kola[k].wheel_roll_influence = vliv
 	physics_material_override.friction = 0.2 if up > 0.6 else 0.5
-	angular_damp = 0.0 if up > 0.6 else 0.9
-	if up < 0.45 and linear_velocity.length() < 1.2 and not freeze:
+	angular_damp = 0.0 if up > 0.6 else (0.12 if kuli else 0.9)
+	if druh == "auto" and not kuli and nestab <= 0.0 and up > 0.6 and not freeze:
+		_drz_kola(delta, pric)
+	_kutalej(delta, up)
+	if up < 0.62 and linear_velocity.length() < 2.5 and not freeze:
 		lezi_t += delta
-	elif up > 0.6 or freeze:
+	elif up > 0.7 or freeze:
 		lezi_t = 0.0
 		prevraceny = false
-	if lezi_t > 0.8 and not prevraceny:
+	if lezi_t > 0.6 and not prevraceny:
 		prevraceny = true
 		if bezi:
 			bezi = false
 		if ridic:
-			H.zprava("Vůz je převrácený! Vrať ho tlačítkem OTOČIT NA KOLA.", 5.0)
+			H.zprava("Vůz je převrácený! Zmáčkni OTOČIT NA KOLA, nebo chvíli počkej.", 6.0)
+
+# ------------------------------------------------------------ KUTALENI A DEMOLICE
+const DEMOLICE = 3           # po tolika prekulenich (od posledni opravy) je vuz na odpis
+var kuli = false
+var kul_uhel = 0.0           # natoceni kolem podelne osy od zacatku kutaleni
+var kul_ran = 0              # kolik ran o zem uz dostal v tomhle kutaleni
+var kul_t = 0.0
+var kul_cele = 0            # cela prekuleni v tomhle kutaleni
+var preval = 0               # cela prekuleni od posledni opravy
+var demolice = false
+var kul_strecha = 0
+var smyk_t = 0.0
+
+func _drz_kola(delta, pric):
+	smyk_t = 1.2 if pric > 7.0 else smyk_t - delta      # smyk bokem auto prevratit muze
+	if smyk_t > 0.0:
+		return
+	# v bezne zatacce se osobak neprevrati, kola na vnitrni strane se vrati na zem; v plne rychlosti uz ne
+	var k = (1.0 - smoothstep(19.0, 27.0, linear_velocity.length())) * (1.0 - smoothstep(6.0, 9.0, pric))
+	if k <= 0.0:
+		return
+	var strana = [false, false]
+	for n in kola:
+		if kola[n].is_in_contact():
+			strana[int(kola[n].position.x > 0.0)] = true
+	if strana[0] == strana[1]:
+		return
+	var cil = 0.9 if strana[1] else -0.9
+	var w = angular_velocity.dot(global_basis.z)
+	if w * signf(cil) < absf(cil):
+		angular_velocity += global_basis.z * (cil - w) * minf(1.0, delta * 25.0) * k
+
+func _kutalej(delta, up):
+	if freeze or cl2 != null:
+		kuli = false
+		return
+	var osa = global_basis.z
+	var w = angular_velocity.dot(osa)
+	var v = linear_velocity
+	if not kuli:
+		if up < 0.6 and absf(w) > 1.2 and v.length() > 3.0 and absf(osa.y) < 0.75:
+			kuli = true
+			kul_uhel = acos(clampf(up, -1.0, 1.0)) * signf(w)
+			kul_ran = 0
+			kul_cele = 0
+			kul_t = 0.0
+		return
+	kul_uhel += w * delta
+	# auto, ktere jede bokem, se vali dal, dokud ma rychlost
+	var smer = -v.dot(Vector3.UP.cross(osa).normalized())
+	if druh == "auto" and absf(smer) > 4.0:
+		var cil = signf(smer) * minf(absf(smer) * 0.62, 7.5)
+		if w * signf(smer) < absf(cil):
+			angular_velocity += osa * (cil - w) * minf(1.0, delta * 6.0)
+	# kazdou pulotacku dopadne na strechu nebo na hranu
+	if get_contact_count() > 0 and int(absf(kul_uhel) / (PI * 0.5)) > kul_ran:
+		kul_ran = int(absf(kul_uhel) / (PI * 0.5))
+		_rana_o_zem(maxf(v.length(), absf(w) * 1.5))
+		if druh == "auto" and absf(smer) > 6.0:      # odrazi se a leti do dalsi otocky
+			linear_velocity.y = maxf(linear_velocity.y, minf(absf(smer) * 0.16, 3.2))
+	if absf(w) < 0.7 or v.length() < 1.2:
+		kul_t += delta
+	else:
+		kul_t = 0.0
+	if kul_t > 0.5:
+		_dokutal()
+
+func _dokutal():
+	kuli = false
+	var n = int(absf(kul_uhel) / TAU + 0.3)
+	if n > 0 and ridic and not demolice:
+		H.zprava("Auto se překulilo %d×! Ještě takových pár a je na odpis." % n if druh == "auto" else "Vůz se překulil!", 5.0)
+
+func _rana_o_zem(rych):
+	# nejnizsi roh karoserie se promackne
+	var b = T["box"][0]
+	var vrch = T["box"][-1][4]
+	var dolu = global_basis.inverse() * Vector3.DOWN
+	var bod = Vector3(clampf(dolu.x * 3.0, -1.0, 1.0) * b[5] * 0.95, vrch if dolu.y > 0.3 else (b[4] if dolu.y > -0.5 else b[1]), randf_range(-0.55, 0.45) * (b[3] - b[0]) * 0.5)
+	naraz(bod, clampf(2.6 + rych * 0.17, 3.0, 6.5) * (0.55 if dolu.y > 0.3 else 1.0), 0.5)
+	preval_zmena()
+
+func preval_zmena():
+	var n = int(absf(kul_uhel) / TAU + 0.05)
+	if n > kul_cele:
+		preval += n - kul_cele
+		kul_cele = n
+	if preval >= DEMOLICE and not demolice and not ai:
+		zdemoluj()
+
+func zdemoluj():
+	demolice = true
+	bezi = false
+	var b = T["box"][0]
+	var vrch = T["box"][-1][4]
+	var d = b[3] - b[0]
+	var stred = -(b[0] + b[3]) * 0.5
+	for id in poradi:
+		var q = dily[id]
+		if not q["je"] or q["leti"]:
+			continue
+		q["zdravi"] = minf(q["zdravi"], q["max"] * 0.11)     # motor nejede, ale sam nechytne
+		if id.begins_with("sklo"):
+			_rozbij(id)
+	# strecha dolu, boky a rohy dovnitr
+	for x in [[Vector3(0.0, vrch, stred + d * 0.1), 3.4, 0.4], [Vector3(b[5] * 0.6, vrch, stred + d * 0.02), 3.2, 0.3], [Vector3(-b[5], b[4], stred - d * 0.2), 7.0, 0.8],
+			[Vector3(b[5], b[4] * 0.8, stred + d * 0.3), 6.5, 0.7], [Vector3(-b[5] * 0.7, b[4] * 0.8, stred - d * 0.48), 7.5, 0.9], [Vector3(b[5] * 0.6, b[4] * 0.8, stred + d * 0.48), 7.0, 0.8]]:
+		bouly.append(x)
+		if bouly.size() > 16:
+			bouly.pop_front()
+		_boule(x)
+	for id in ["kapota", "kufr", "dvere_pp", "kolo_pp", "kolo_zl"]:
+		if dily.has(id) and dily[id]["je"] and not dily[id]["leti"]:
+			utrhni(id, Vector3(randf_range(-3, 3), 2.0, randf_range(-3, 3)))
+	_kola_krivo()
+	H.jiskry(global_position, 10.0)
+	H.strepy(global_position + Vector3(0, 0.8, 0))
+	H.zvuk3("naraz", global_position, 6.0, 0.6)
+	if ridic:
+		H.po_narazu(11.0)
+		H.zprava("AUTO JE ZDEMOLOVANÉ! Vystup a nech ho opravit v dílně." if druh == "auto" else "VŮZ JE ZDEMOLOVANÝ! Vystup a nech ho opravit v dílně.", 7.0)
 
 func postav_na_kola():
 	var y = global_rotation.y
@@ -1806,6 +2011,7 @@ func postav_na_kola():
 	naraz_cd = 1.2
 	nestab = 0.0
 	lezi_t = 0.0
+	kuli = false
 	prevraceny = false
 	H.zvuk3("dvere", p)
 
@@ -1851,13 +2057,13 @@ func _boule(b, jen_poskozene = false):
 	var hl = clampf((sila - 1.2) * (0.062 if mal else 0.055), 0.03, 0.72 if mal else 0.8)
 	var smer = _smer_boule(bod)
 	var uz = []
-	for nk in ["Karoserie", "Karoserie2"]:
+	for nk in ["Karoserie", "Karoserie2"] if typ != "t89" else ["Karoserie__z", "Karoserie2__z"]:
 		var ka = mdl.find_child(nk, true, false)
 		if ka != null:
 			uz.append(ka)
 	for id in poradi:
 		var d = dily[id]
-		if not d["je"] or d["leti"] or id in ["motor", "napravy", "palubka", "sed_p", "sed_z", "rezerva", "zavazadla"] or id.begins_with("kolo") or id == "kola3":
+		if not d["je"] or d["leti"] or id in ["motor", "napravy", "palubka", "sed_p", "sed_z", "rezerva", "zavazadla"] or id.begins_with("kolo") or id.begins_with("kola3") or typ == "t89" and id.left(3) in ["sed", "tyc", "mad", "nap", "kar", "zav", "lin", "bud", "vol", "tla"]:
 			continue
 		if jen_poskozene and stav_dilu(id) > 0.995:
 			continue
@@ -1876,6 +2082,7 @@ func _boule(b, jen_poskozene = false):
 
 func _boule_krok():
 	# vola se kazdy snimek: prevezme hotovou davku a spusti dalsi
+	_celky_krok()
 	for n in range(2):
 		if not _hotove.is_empty():
 			_vymen(_hotove.pop_front())
@@ -2065,6 +2272,8 @@ func utrhni(id, v):
 		r.global_transform = u.global_transform.orthonormalized()
 		k.transform = Transform3D.IDENTITY
 		k.visible = true
+		if k is MeshInstance3D:
+			k.layers = 1
 		r.linear_velocity = linear_velocity + v + Vector3(0, 1.8, 0)
 		r.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
 		volne.append(r)
@@ -2089,7 +2298,7 @@ func zamer(od, smer, dal):
 			best = {"druh": "pant", "nm": nm, "id": id}
 	for id in dily:
 		var d = dily[id]
-		if d["leti"]:
+		if d["leti"] or id == "lano" and d["je"] and best != null and best["id"] in ["kapota", "motor", "baterie"]:       # lano visi pres kryt motoru
 			continue
 		for u in d["uzly"]:
 			if not u.visible:
@@ -2114,7 +2323,7 @@ func zamer(od, smer, dal):
 func _schovany(id):
 	if id in ["motor", "chladic", "baterie"]:
 		return dily["kapota"]["je"] and panty["Kapota"]["stav"] < 0.3
-	if id in ["rezerva", "zavazadla"]:
+	if id in ["rezerva", "zavazadla", "zav_2", "zav_3"]:
 		return dily["kufr"]["je"] and panty["Kufr"]["stav"] < 0.3
 	return false
 
@@ -2126,7 +2335,7 @@ func dil_uzlu(u):
 
 func _paprsek(u, od, smer, dal):
 	var b = _obal(u)
-	if b.size.length() < 0.25:
+	if b.size.length() < 0.25 or typ == "t89" and b.size.y > 1.0 and b.size.x < 0.05:       # tenka tyc se spatne trefuje
 		b = b.grow(0.05)
 	var inv = u.global_transform.affine_inverse()
 	var a = inv * od
@@ -2145,10 +2354,14 @@ func uloz():
 	var s = {"vyhorely": vyhorely or ohen > 0.5, "bouly": bl, "barva": barva.to_html(), "palivo": palivo, "bat": bat_pohon, "linka": linka, "lv": 2, "led": led, "dily": {}}
 	for id in dily:
 		s["dily"][id] = [dily[id]["je"], dily[id]["dotah"], dily[id]["zdravi"], dily[id].get("typ", typ)]
+		if dily[id].get("pryc", false):
+			s["dily"][id].append(true)
 	if T.has("krehky"):
 		s["porucha"] = porucha
 		s["sber_dole"] = sber_dole
 	s["spina"] = spina
+	s["preval"] = preval
+	s["demolice"] = demolice
 	s["evc"] = evc
 	s["ozdoby"] = ozdoby
 	s["zamceno"] = zamceno
@@ -2185,6 +2398,8 @@ func nacti(s):
 	for id in dily:
 		if d.has(id):
 			dily[id]["je"] = bool(d[id][0])
+			if not dily[id]["je"] and d[id].size() > 4:
+				dily[id]["pryc"] = true
 			dily[id]["dotah"] = float(d[id][1])
 			dily[id]["zdravi"] = clampf(float(d[id][2]), 0.0, dily[id]["max"]) if dily[id]["je"] else dily[id]["max"]
 	if T.has("krehky"):
@@ -2194,6 +2409,8 @@ func nacti(s):
 	for id in dily:
 		if d.has(id) and d[id].size() > 3 and d[id][3] != typ and DRUH.get(d[id][3], "") == druh and id in H.mesto.UNIV:
 			_cizi(id, d[id][3])
+	preval = clampi(int(s.get("preval", 0)), 0, 99)
+	demolice = bool(s.get("demolice", false))
 	if s.get("vyhorely", false):
 		vyhorely = true
 		_zcernej(true)
@@ -2251,7 +2468,7 @@ func zestarni():
 		if id == "motor":
 			k = 0.3
 			dily[id]["dotah"] = 0.0
-		elif id.begins_with("kolo") or id.begins_with("dvere") or id == "kola3":
+		elif id.begins_with("kolo") or id.begins_with("dvere") or id.begins_with("kola3"):
 			k = 0.35
 		elif not id.begins_with("sklo") and id != "skla":
 			k = 0.6

@@ -6,12 +6,20 @@ const Vozidlo = preload("res://scripts/vozidlo.gd")
 const KRUH = [[-381.7, -268.3, 260.3, 399.7], [-491.7, -378.3, 260.3, 399.7]]
 const R = 25.0
 const DS = 0.5
-# vuz, linka, zvuk, podlaha, kabina vpredu, kam az jde vzadu, pulka delky
-const VOZY = [["tram_1975", 0, "1975", 0.9, 5.1, -5.6, 7.05], ["tram_1995", 0, "1990", 0.9, 5.1, -5.6, 7.23],
-	["tram_1989", 1, "1989", 0.9, 13.2, -13.2, 15.2], ["tram_2010", 1, "2010", 0.35, 12.8, -13.2, 15.7]]
-const CISLA = ["301", "603", "801", "1505"]
+# vsech 19 vozu dopravniho podniku: model, zvuk, podlaha, kabina vpredu, kam az jde vzadu, pulka delky, evidencni cislo
+const VOZY = [["tram_1975", "1975", 0.9, 5.1, -5.6, 7.05, "301"], ["tram_1995", "1990", 0.9, 5.1, -5.6, 7.23, "603"],
+	["tram_1989", "1989", 0.9, 13.2, -13.2, 15.2, "801"], ["tram_2010", "2010", 0.35, 12.8, -13.2, 15.7, "1505"],
+	["tram_1976", "1975", 0.9, 5.1, -5.6, 7.05, "318"], ["tram_2000", "1990", 0.9, 5.1, -5.6, 7.23, "634"],
+	["tram_1983", "1989", 0.9, 9.0, -9.0, 11.0, "701"], ["tram_2002", "2010", 0.35, 12.8, -13.2, 15.7, "1501"],
+	["tram_1978", "1975", 0.9, 12.5, -13.0, 14.5, "342"], ["tram_1990", "1990", 0.9, 5.1, -5.6, 7.23, "561"],
+	["tram_1980", "1989", 0.9, 5.1, -5.6, 7.23, "410"], ["tram_2006", "2010", 0.35, 12.8, -13.2, 15.7, "1503"],
+	["tram_1986", "1989", 0.9, 9.0, -9.0, 11.0, "722"], ["tram_1977", "1975", 0.9, 5.1, -5.6, 7.05, "327"],
+	["tram_1992", "1990", 0.9, 5.1, -5.6, 7.23, "577"], ["tram_2004", "2010", 0.35, 12.8, -13.2, 15.7, "1502"],
+	["tram_1979", "1975", 0.9, 5.1, -5.6, 7.05, "355"], ["tram_1998", "1990", 0.9, 5.1, -5.6, 7.23, "618"],
+	["tram_2008", "2010", 0.35, 12.8, -13.2, 15.7, "1504"]]
+const LINKA = [0, 0, 1, 1]   # ctyri vozy na trati; kazdy den vyjedou jine
 # zastavky: jmeno, linka, kde (bod u koleje)
-const ZAST = [["Kolejov, střed", 0, Vector2(-381.7, 355)], ["Kolejov, jih", 0, Vector2(-325, 399.7)], ["Kolejov, Pekárna", 0, Vector2(-268.3, 308)], ["Kolejov, náměstí", 0, Vector2(-325, 260.3)],
+const ZAST = [["Kolejov, střed", 0, Vector2(-381.7, 355)], ["Kolejov, nádraží", 0, Vector2(-325, 399.7)], ["Kolejov, Pekárna", 0, Vector2(-268.3, 308)], ["Kolejov, náměstí", 0, Vector2(-325, 260.3)],
 	["Kolejov, vozovna", 1, Vector2(-378.3, 304)], ["Kolejov, sídliště", 1, Vector2(-435, 260.3)], ["Kolejov, západ", 1, Vector2(-491.7, 353)], ["Kolejov, U Vily", 1, Vector2(-435, 399.7)]]
 const LISTEK = 20
 var H = null
@@ -76,8 +84,8 @@ func priprav():
 		var pr = Vector2(-d.y, d.x)          # vpravo ve smeru jizdy
 		var p = z[2] + pr * 4.6
 		zast.append({"jm": z[0], "l": z[1], "s": s, "d": d, "p": Vector3(p.x, 0, p.y), "n": Vector3(pr.x, 0, pr.y), "lide": []})
-	for i in range(VOZY.size()):
-		_vuz(i)
+	for i in range(LINKA.size()):
+		tr.append(_vuz(i, VOZY[i]))
 
 func nej(l, q):
 	var m = 1e9
@@ -102,13 +110,48 @@ func _baze(d):
 	return Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x))
 
 # ------------------------------------------------------------ VOZY
-func _vuz(i):
-	var q = VOZY[i]
+
+func vuz_dne(i):
+	return VOZY[(int(maxf(H.stavby.den(), 1.0) - 1.0) * LINKA.size() + i) % VOZY.size()]
+
+func _stridej():
+	# rano vyjedou z vozovny jine vozy; vymeni se jen ten, ktery hrac nevidi
+	for i in range(tr.size()):
+		var t = tr[i]
+		var q = vuz_dne(i)
+		if t["q"] == q or t["stoji"] >= 0 or H.vlaky.jedu != null and H.vlaky.jedu.get("tram") == t:
+			continue
+		if t["cl"][0]["n"].global_position.distance_to(H.mesto._kde()) < 130.0:
+			continue
+		vymen(i, q)
+		return
+
+func vymen(i, q):
+	var t = tr[i]
+	var n = _vuz(i, q)
+	for k in ["s", "v", "stoji", "t", "ot"]:
+		n[k] = t[k]
+	for c in t["cl"]:
+		c["tel"].queue_free()
+	t["m"].queue_free()
+	t.clear()                    # stejny slovnik: ukazuji na nej zony na krizeni i cestujici
+	t.merge(n)
+	for c in t["cl"]:
+		c["tel"].collision_layer = 1 if jezdi else 0
+		c["tel"].collision_mask = 1 if jezdi else 0
+	t["zv"].playing = jezdi
+	_poloz(t, 0.0)
+
+
+func _vuz(i, q):
 	var m = load("res://models/%s.glb" % q[0]).instantiate()
 	add_child(m)
-	var t = {"i": i, "l": q[1], "m": m, "cl": [], "kl": [], "dv": [], "kola": [], "s": D * (0.5 if i % 2 else 0.0) + (0.0 if i < 2 else D * 0.08), "v": 0.0, "stoji": -1, "t": 0.0, "ot": 0.0, "pul": q[6], "lidi": [], "volno": [], "z": [], "zvon": 0.0, "stop": false, "u": 0.0}
+	var t = {"i": i, "q": q, "l": LINKA[i], "m": m, "cl": [], "kl": [], "dv": [], "kola": [], "s": D * (0.5 if i % 2 else 0.0) + (0.0 if i < 2 else D * 0.08), "v": 0.0, "stoji": -1, "t": 0.0, "ot": 0.0, "pul": q[5], "lidi": [], "volno": [], "z": [], "zvon": 0.0, "stop": false, "u": 0.0}
 	var cl = m.find_children("Clanek_*", "Node3D", true, false)
 	var kl = m.find_children("Kloub_*", "Node3D", true, false)
+	t["dvoj"] = cl.is_empty() and m.find_child("Vuz_A", true, false) != null
+	if t["dvoj"]:
+		cl = [m.find_child("Vuz_A", true, false), m.find_child("Vuz_B", true, false)]
 	if cl.is_empty():
 		t["cl"].append({"n": m, "x0": 0.0, "a": 2.85, "b": -2.85})
 	else:
@@ -116,9 +159,12 @@ func _vuz(i):
 		for j in range(cl.size()):
 			var pod = cl[j].find_children("Podvozek_*", "Node3D", true, false)
 			var x = cl[j].position.x
-			t["cl"].append({"n": cl[j], "x0": x, "a": K[j - 1] if j > 0 else x + pod[0].position.x, "b": K[j] if j < K.size() else x + pod[-1].position.x})
+			t["cl"].append({"n": cl[j], "x0": x, "a": K[j - 1] if j > 0 and not t["dvoj"] else x + pod[0].position.x, "b": K[j] if j < K.size() else x + pod[-1].position.x})
 		for k in kl:
 			t["kl"].append([k, k.position.x])
+		for k in m.find_children("Sprahlo*", "Node3D", true, false):
+			if k.get_parent() == cl[0].get_parent():
+				t["kl"].append([k, k.position.x])
 	for c in t["cl"]:
 		c["pod"] = c["n"].find_children("Podvozek_*", "Node3D", true, false)
 		var mn = 99.0
@@ -157,7 +203,7 @@ func _vuz(i):
 	for k in range(int(MISTA[q[0]].size() * 0.3)):
 		_posad(t)
 	var z = AudioStreamPlayer3D.new()
-	z.stream = load("res://sounds/tram/%s_jede.wav" % q[2])
+	z.stream = load("res://sounds/tram/%s_jede.wav" % q[1])
 	z.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	z.stream.loop_end = int(z.stream.get_length() * z.stream.mix_rate)
 	z.unit_size = 7.0
@@ -166,18 +212,18 @@ func _vuz(i):
 	t["cl"][0]["n"].add_child(z)
 	t["zv"] = z
 	for n in ["dvere", "zavira", "zvon"]:
-		H.zvuky["tram_%s_%s" % [q[2], n]] = load("res://sounds/tram/%s_%s.wav" % [q[2], n])
-	tr.append(t)
+		H.zvuky["tram_%s_%s" % [q[1], n]] = load("res://sounds/tram/%s_%s.wav" % [q[1], n])
+	return t
 
 func _zahraj(t, n, db):
 	if t["cl"][0]["n"].global_position.distance_to(H.mesto._kde()) < 90.0:
-		H.zvuk3("tram_%s_%s" % [VOZY[t["i"]][2], n], t["cl"][0]["n"].global_position + Vector3(0, 2, 0), db)
+		H.zvuk3("tram_%s_%s" % [t["q"][1], n], t["cl"][0]["n"].global_position + Vector3(0, 2, 0), db)
 
 func _posad(t):
 	if t["volno"].is_empty():
 		return
 	var k = t["volno"].pop_back()
-	var q = MISTA[VOZY[t["i"]][0]][k]
+	var q = MISTA[t["q"][0]][k]
 	var c = Vozidlo.Lide.clovek(randi() % 8, Vector3(q[1], q[2], q[3]), t["cl"][q[0]]["n"], 45.0)
 	if q[4] < 0:
 		c.rotation.y = PI
@@ -453,7 +499,7 @@ func nastup(t):
 	if H.mesto.penize >= LISTEK:
 		H.mesto.plat(-LISTEK)
 		pl = "Jízdenka za %d Kč je zaplacená." % LISTEK
-	H.zprava("Linka %d, vůz %s. %s Joystickem se projdeš vozem." % [t["l"] + 1, CISLA[t["i"]], pl], 5.0)
+	H.zprava("Linka %d, vůz %s. %s Joystickem se projdeš vozem." % [t["l"] + 1, t["q"][6], pl], 5.0)
 
 func co():
 	var j = H.vlaky.jedu
@@ -501,8 +547,10 @@ func chuze(p, delta, bezi):
 	var c = _clanek(t, j["u"])
 	var s = c["n"].global_basis.inverse() * (Basis(Vector3.UP, H.hrac.yaw) * Vector3(p.x, 0, p.y)) * delta * (3.2 if bezi else 1.9)
 	j["krok"] += s.length()
-	var q = VOZY[t["i"]]
-	j["u"] = clampf(j["u"] + s.x, q[5], q[4])
+	var q = t["q"]
+	j["u"] = clampf(j["u"] + s.x, q[4], q[3])
+	if t["dvoj"]:                # mezi dvema spojenymi vozy se neprochazi
+		j["u"] = clampf(j["u"], c["x0"] - 5.6, c["x0"] + 5.05)
 	var u_dv = t["dv"].any(func(d): return absf(d["u"] - j["u"]) < 0.55)
 	j["z"] = clampf(j["z"] + s.z, -0.3, 0.85 if u_dv else maxf(0.3, j["z"] - delta * 2.0))
 	if u_dv and j["z"] > 0.8 and s.z > 0.0 and t["ot"] > 0.6 and j["nt"] <= 0.0:
@@ -513,7 +561,7 @@ func sedim():
 	var t = j["tram"]
 	var c = _clanek(t, j["u"])
 	j["nt"] -= get_physics_process_delta_time()
-	H.hrac.global_position = c["n"].global_transform * Vector3(j["u"] - c["x0"], VOZY[t["i"]][3] + absf(sin(j["krok"] * 2.4)) * 0.03, j["z"])
+	H.hrac.global_position = c["n"].global_transform * Vector3(j["u"] - c["x0"], t["q"][2] + absf(sin(j["krok"] * 2.4)) * 0.03, j["z"])
 	var y = c["n"].global_rotation.y
 	H.hrac.yaw += wrapf(y - j["yaw"], -PI, PI)
 	j["yaw"] = y

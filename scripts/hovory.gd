@@ -9,6 +9,14 @@ const SEF = {
 	"volno_ne": "Teď ne, volno jsem ti dával nedávno. Zkus to za pár dní.",
 	"dnes_ano": "Tak zůstaň dneska doma a dej se do pořádku. Směnu ti škrtám.",
 	"dnes_uz": "Dneska přece vůbec nemusíš chodit do práce.",
+	"dov_proc": "Dovolenou? A z jakého důvodu?",
+	"dov_dni": "Rozumím. Na kolik dní to bude?",
+	"dov_nemoc": "Hlavně se vylež a dej se do pořádku. Dovolenou máš schválenou.",
+	"dov_deti": "Děti jsou na prvním místě. Dovolenou máš schválenou.",
+	"dov_oprava": "Trolejbus si v klidu oprav, linku zatím vezme Mirek. Dovolenou máš schválenou.",
+	"dov_nic": "Tak nic. Kdyby něco, zavolej.",
+	"dov_uz": "Vždyť ty už dovolenou máš. Užij si ji!",
+	"dobro_ano": "To rád slyším! Směna je tvoje a z výplaty ti nic nestrhnu.",
 	"zaloha_ano": "Dobře, posílám ti zálohu pět set korun. Za dva dny ti ji strhnu.",
 	"zaloha_ne": "Nejdřív srovnáme tu minulou zálohu, pak se můžeme bavit.",
 	"servis_ano": "Posílám pro něj odtahovku. Za chvilku ti bude stát opravený na svém místě.",
@@ -24,5 +32,8 @@ const SEF = {
 	"jak2": "Ujde to. Kdyby mi nikdo nevolal, bylo by to ještě lepší.",
 	"jak3": "Dneska skvěle, nikdo nic nenaboural. Zatím."}
 
-const HRAC_SEF = [["Chci si domluvit jízdu.", "jizda"], ["Co je dnes nového?", "novinky"], ["Můžu mít zítra volno?", "volno"], ["Dneska nepřijdu, je mi špatně.", "nemoc"], ["Rozbil se mi vůz.", "servis"], ["Potřebuju zálohu.", "zaloha"], ["Zasloužím si prémii?", "premie"], ["Jak se máš, šéfe?", "jak"]]
+const HRAC_SEF = [["Chci si domluvit jízdu.", "jizda"], ["Co je dnes nového?", "novinky"], ["Chci dovolenou.", "dovolena"], ["Můžu mít zítra volno?", "volno"], ["Dneska nepřijdu, je mi špatně.", "nemoc"], ["Rozbil se mi vůz.", "servis"], ["Potřebuju zálohu.", "zaloha"], ["Zasloužím si prémii?", "premie"], ["Jak se máš, šéfe?", "jak"]]
+const HRAC_DOV = [["Nemocenská, není mi dobře.", "d_nemoc"], ["Kvůli dětem.", "d_deti"], ["Oprava trolejbusu.", "d_oprava"], ["Vlastně nic, půjdu do práce.", "d_nic"]]
+const HRAC_DNI = [["Na jeden den.", "dni1"], ["Na dva dny.", "dni2"], ["Na tři dny.", "dni3"], ["Vlastně nic, půjdu do práce.", "d_nic"]]
+const DOBRO = ["Přijdu dneska dobrovolně řídit.", "dobro"]
 const HRAC_DIS = [["Jezdí vlaky včas?", "vlaky"], ["Kde je zavřená silnice?", "silnice"], ["Kdy mi jede něco domů?", "domu"], ["Jede náhradní doprava?", "nb"], ["Kolik vlaků už mají Těstské dráhy?", "nater"]]

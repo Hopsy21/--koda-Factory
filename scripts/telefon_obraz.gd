@@ -167,6 +167,12 @@ func _draw():
 			_clanek()
 		"had":
 			_had()
+		"smlouvy":
+			_smlouvy()
+		"smlouva":
+			_smlouva()
+		"kalendar":
+			_kalendar()
 		_:
 			_apka()
 	_lista(noc)
@@ -235,7 +241,7 @@ func _domu():
 		if not T.APKY[i][0] in T.DOK:
 			for q in [[Vector2(1, 1), Color(0, 0, 0, 0.55)], [Vector2.ZERO, bi]]:
 				_pis(p + Vector2(-42, 47) + q[0], T.APKY[i][1], 84, 12, q[1], HORIZONTAL_ALIGNMENT_CENTER)
-		var ne = {"zpravy": T.neprectene, "sit": T.sit.nove, "noviny": T.nov.nove()}.get(T.APKY[i][0], 0)
+		var ne = {"zpravy": T.neprectene, "sit": T.sit.nove, "noviny": T.nov.nove(), "smlouvy": T.H.sml.ucty.size()}.get(T.APKY[i][0], 0)
 		if ne > 0:
 			draw_circle(p + Vector2(26, -26), 11, CE, true, -1.0, true)
 			_pis(p + Vector2(14, -21), str(mini(ne, 99)), 24, 13, bi, HORIZONTAL_ALIGNMENT_CENTER, B)
@@ -931,6 +937,15 @@ func _ikona(k, p):
 				_box(Rect2(p + Vector2(3, -6 + i * 5), Vector2(12, 2.4)), Color(z, 0.7), 1)
 				if i < 2:
 					_box(Rect2(p + Vector2(-15, 10 + i * 5), Vector2(30, 2.4)), Color(z, 0.7), 1)
+		"smlouvy":
+			_box(Rect2(p + Vector2(-17, -22), Vector2(34, 44)), b, 4)
+			for i in range(4):
+				_box(Rect2(p + Vector2(-11, -15 + i * 6), Vector2(22 if i < 3 else 13, 2.6)), Color(z, 0.75), 1)
+			draw_polyline(PackedVector2Array([p + Vector2(-10, 15), p + Vector2(-5, 9), p + Vector2(-3, 16), p + Vector2(3, 11), p + Vector2(10, 14)]), CE, 2.2, true)
+		"kalendar":
+			_box(Rect2(p + Vector2(-20, -19), Vector2(40, 40)), b, 7)
+			_box(Rect2(p + Vector2(-20, -19), Vector2(40, 12)), Color(0.55, 0.08, 0.08), 5)
+			_pis(p + Vector2(-20, 15), str(int(T.H.vlaky.den)), 40, 21, TX, HORIZONTAL_ALIGNMENT_CENTER, B)
 		"svit":
 			var a = T.svitilna != null and T.svitilna.visible
 			if a:
@@ -940,3 +955,162 @@ func _ikona(k, p):
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-13, -18), p + Vector2(13, -18), p + Vector2(7, -4), p + Vector2(-7, -4)]), c)
 			_box(Rect2(p + Vector2(-7, -5), Vector2(14, 28)), b, 4)
 			_box(Rect2(p + Vector2(-2.5, 2), Vector2(5, 8)), z, 2)
+
+# ------------------------------------------------------------ SMLOUVY A KALENDAR
+func _cast(k):
+	# 12345 -> 12 345
+	var s = str(absi(k))
+	for i in range(s.length() - 3, 0, -3):
+		s = s.insert(i, " ")
+	return ("-" if k < 0 else "") + s + " Kč"
+
+func _knof(r, s, c, fn, v = 15):
+	_box(r, c, 14)
+	_pis(Vector2(r.position.x + 6, r.get_center().y + 5), s, r.size.x - 12, v, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, B)
+	mista_tuk.append([r, fn])
+
+func _smlouvy():
+	var S = size
+	var M = T.H.sml
+	_pis(Vector2(26, 82), "Smlouvy", S.x - 52, 26, TX, HORIZONTAL_ALIGNMENT_LEFT, B)
+	var r = Rect2(16, 96, S.x - 32, 112)
+	var dl = M.dluh()
+	_prechod(r, 18, Color(0.7, 0.16, 0.14) if dl > 0 else Color(0.16, 0.42, 0.62), Color(0.45, 0.08, 0.1) if dl > 0 else Color(0.08, 0.22, 0.4))
+	var b = Color.WHITE
+	if dl > 0:
+		var s = dl + (M.ZNOVU if M.odpojeno else 0)
+		_pis(r.position + Vector2(16, 26), "Dlužíš%s" % (" i za nové zapojení" if M.odpojeno else ""), 300, 14, b)
+		_pis(r.position + Vector2(16, 56), _cast(s), 200, 27, b, HORIZONTAL_ALIGNMENT_LEFT, B)
+		_knof(Rect2(r.end.x - 128, r.position.y + 30, 114, 38), "ZAPLATIT", ZE, M.zaplat)
+	elif M.mam.is_empty():
+		_pis(r.position + Vector2(16, 34), "Zatím nemáš žádnou smlouvu", 310, 18, b, HORIZONTAL_ALIGNMENT_LEFT, B)
+		_pis(r.position + Vector2(16, 58), "Začni podnájmem bytu ve městě.", 310, 13, b)
+	else:
+		_pis(r.position + Vector2(16, 26), "Vyúčtování v den %d (za %d dní)" % [M.dalsi, maxi(0, M.dalsi - M.den())], 300, 14, b)
+		_pis(r.position + Vector2(16, 56), "asi " + _cast(M.odhad()) if M.odhad() >= 0 else "dostaneš " + _cast(-M.odhad()), 300, 25, b, HORIZONTAL_ALIGNMENT_LEFT, B)
+	_pis(r.position + Vector2(16, 94), "Platit samo z účtu", 200, 14, b)
+	var z = Rect2(r.end.x - 66, r.position.y + 76, 50, 26)
+	_box(z, ZE if M.inkaso else Color(1, 1, 1, 0.3), 13)
+	draw_circle(Vector2(z.end.x - 13 if M.inkaso else z.position.x + 13, z.get_center().y), 10.5, b, true, -1.0, true)
+	mista_tuk.append([z.grow(8), M.prepni_inkaso])
+	var y = 218.0
+	for k in M.PORADI:
+		var q = Rect2(16, y, S.x - 32, 49)
+		var a = M.mam.has(k)
+		_box(q, Color.WHITE, 14)
+		draw_circle(Vector2(42, y + 25), 14, ZE if a else Color(0.8, 0.82, 0.85), true, -1.0, true)
+		if a:
+			draw_polyline(PackedVector2Array([Vector2(35, y + 25), Vector2(40, y + 31), Vector2(49, y + 19)]), b, 3.0, true)
+		_pis(Vector2(68, y + 21), M.TX[k][0], S.x - 190, 15, TX, HORIZONTAL_ALIGNMENT_LEFT, B)
+		var p = M.TX[k][3]
+		if a and M.kwh.has(k):
+			p = "%s · %.1f kWh" % [M.DODAV[int(M.mam[k]["typ"])][0], M.kwh[k]] if not M.odpojeno else "ODPOJENO kvůli dluhu"
+		elif a and M.litry.has(k):
+			p = "spotřeba %d litrů" % int(M.litry[k]) if not M.odpojeno else "ODPOJENO kvůli dluhu"
+		elif a:
+			p = "platí od dne %d" % int(M.mam[k]["od"])
+		_pis(Vector2(68, y + 40), p, S.x - 106, 12.5, SE)
+		_pis(Vector2(S.x - 142, y + 21), M.TX[k][2], 114, 12, ZE if k == "rekl" else MO, HORIZONTAL_ALIGNMENT_RIGHT)
+		mista_tuk.append([q, T.smlouva.bind(k)])
+		y += 53.0
+
+func _smlouva():
+	var S = size
+	var M = T.H.sml
+	var k = M.vybrana
+	var q = M.TX[k]
+	var a = M.mam.has(k)
+	var r = Rect2(20, 54, S.x - 40, 500)
+	_box(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.12), 6)
+	_box(r, Color(0.995, 0.985, 0.95), 5)
+	var x = r.position.x + 20
+	var w = r.size.x - 40
+	_pis(Vector2(x, 88), "SMLOUVA", w, 13, SE, HORIZONTAL_ALIGNMENT_CENTER, B)
+	_pis(Vector2(x, 116), q[0], w, 22, TX, HORIZONTAL_ALIGNMENT_CENTER, B)
+	_pis(Vector2(x, 138), q[1] if not k in M.kwh or not a else M.DODAV[int(M.mam[k]["typ"])][0], w, 14, MO, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_line(Vector2(x, 152), Vector2(x + w, 152), Color(0, 0, 0, 0.2), 1.0)
+	var y = 164.0
+	_odst(Vector2(x, y), q[3], w, 14, SE)
+	y += _vyska(q[3], w, 14) + 12
+	for i in range(q[4].size()):
+		_pis(Vector2(x, y + 15), "%d." % (i + 1), 20, 14.5, TX, HORIZONTAL_ALIGNMENT_LEFT, B)
+		_odst(Vector2(x + 22, y), q[4][i], w - 22, 14.5, TX)
+		y += _vyska(q[4][i], w - 22, 14.5) + 11
+	draw_line(Vector2(x, 520), Vector2(x + 130, 520), Color(0, 0, 0, 0.35), 1.0)
+	draw_line(Vector2(x + w - 130, 520), Vector2(x + w, 520), Color(0, 0, 0, 0.35), 1.0)
+	_pis(Vector2(x, 538), "dodavatel" if k != "byt" else "pronajímatel", 130, 11, SE, HORIZONTAL_ALIGNMENT_CENTER)
+	_pis(Vector2(x + w - 130, 538), "ty" + (", den %d" % int(M.mam[k]["od"]) if a else ""), 130, 11, SE, HORIZONTAL_ALIGNMENT_CENTER)
+	_podpis(Vector2(x + 18, 512), 3)
+	if a:
+		_podpis(Vector2(x + w - 112, 512), 7)
+		var c = Color(0.7, 0.16, 0.14)
+		var v = "OPRAVDU VYPOVĚDĚT?" if M.jistota == k else "VYPOVĚDĚT"
+		if k == "byt":
+			_knof(Rect2(20, 568, S.x * 0.5 - 26, 46), "PŘED DŮM", MO, M.domu)
+			_knof(Rect2(S.x * 0.5 + 6, 568, S.x * 0.5 - 26, 46), v, c, M.vypovez.bind(k), 13)
+		else:
+			_knof(Rect2(20, 568, S.x - 40, 46), v, c, M.vypovez.bind(k))
+	elif M.proc_ne(k) != "":
+		_box(Rect2(20, 568, S.x - 40, 46), Color(0.62, 0.64, 0.68), 14)
+		_pis(Vector2(26, 596), M.proc_ne(k), S.x - 52, 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, B)
+	elif k in M.kwh:
+		for i in [0, 1]:
+			_knof(Rect2(20 + i * (S.x * 0.5 - 14), 568, S.x * 0.5 - 26, 46), M.DODAV[i][0], [MO, ZE][i], M.podepis.bind(k, i), 14)
+	else:
+		_knof(Rect2(20, 568, S.x - 40, 46), "PODEPSAT", ZE, M.podepis.bind(k))
+
+func _podpis(p, n):
+	var L = PackedVector2Array()
+	for i in range(40):
+		var u = i / 39.0
+		L.append(p + Vector2(u * 92.0 + 6.0 * sin(u * 21.0 + n), -9.0 + 9.0 * sin(u * 17.0 + n * 2.0) * (1.0 - 0.6 * u)))
+	draw_polyline(L, Color(0.08, 0.16, 0.55), 1.8, true)
+
+var kal_pam = [-1, -1, []]       # titulky vybraneho dne
+
+func _kalendar():
+	var S = size
+	var N = T.nov
+	var dn = int(T.H.vlaky.den)
+	var od = T.kal_str * 35 + 1
+	_pis(Vector2(26, 82), "Kalendář", 200, 26, TX, HORIZONTAL_ALIGNMENT_LEFT, B)
+	for q in [[-1, S.x - 88, T.kal_str > 0], [1, S.x - 42, T.kal_str < 27]]:
+		if q[2]:
+			draw_circle(Vector2(q[1], 74), 17, Color(CE, 0.12), true, -1.0, true)
+			draw_polyline(PackedVector2Array([Vector2(q[1] - 3 * q[0], 67), Vector2(q[1] + 4 * q[0], 74), Vector2(q[1] - 3 * q[0], 81)]), CE, 2.6, true)
+			mista_tuk.append([Rect2(q[1] - 23, 50, 46, 46), T.kal_list.bind(q[0])])
+	_box(Rect2(16, 100, S.x - 32, 254), Color.WHITE, 18)
+	var kr = (S.x - 44) / 7.0
+	for i in range(7):
+		_pis(Vector2(22 + i * kr, 120), ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"][i], kr, 12, SE, HORIZONTAL_ALIGNMENT_CENTER, B)
+	for i in range(35):
+		var d = od + i
+		var c = Vector2(22 + (i % 7 + 0.5) * kr, 148 + (i / 7) * 45)
+		if d == T.kal_den:
+			draw_circle(c, 19, CE, true, -1.0, true)
+		if d == dn:
+			draw_arc(c, 20, 0, TAU, 32, MO, 2.6, true)
+		elif d == T.H.cesta:
+			draw_arc(c, 20, 0, TAU, 32, ZE, 2.6, true)
+		_pis(Vector2(c.x - 20, c.y + 5), str(d), 40, 16, Color.WHITE if d == T.kal_den else (TX if i % 7 < 5 else CE), HORIZONTAL_ALIGNMENT_CENTER, B if d == dn else F)
+		if N.KOLEJE.has(d) or N.STAVBY.has(d) or N.STAVBY2.has(d) or N.STAVBY3.has(d) or N.STAVBY4.has(d):
+			draw_circle(c + Vector2(0, 13), 2.4, Color.WHITE if d == T.kal_den else Color(0.95, 0.6, 0.05), true, -1.0, true)
+		mista_tuk.append([Rect2(c - Vector2(kr * 0.5, 22), Vector2(kr, 45)), T.kal_vyber.bind(d)])
+	var d = T.kal_den
+	if kal_pam[0] != d or kal_pam[1] != dn:
+		kal_pam = [d, dn, N.vydani(d).slice(0, 3).map(func(x): return x["t"])]
+	_box(Rect2(16, 364, S.x - 32, 142), Color.WHITE, 18)
+	_pis(Vector2(32, 390), "Den %d, %s%s" % [d, T.den_jm(d), ", dnes" if d == dn else (", odtud jsi přišel" if d == T.H.cesta else "")], S.x - 64, 17, TX, HORIZONTAL_ALIGNMENT_LEFT, B)
+	for i in range(kal_pam[2].size()):
+		draw_circle(Vector2(37, 413 + i * 24), 3, CE, true, -1.0, true)
+		_pis(Vector2(48, 418 + i * 24), kal_pam[2][i], S.x - 82, 13.5, TX)
+	_pis(Vector2(32, 494), "Podle novin z toho dne.", S.x - 64, 11, SE)
+	var ces = T.H.cesta
+	if d == dn and ces < 0:
+		_odst(Vector2(24, 520), "Vyber den a podívej se, jak to tam vypadá. Tvoje hra tu počká a pak se do ní vrátíš.", S.x - 48, 14, SE)
+	elif d != dn:
+		_knof(Rect2(20, 516, S.x - 40, 46), "VRÁTIT SE DO DNE %d" % ces if d == ces else "PŘENÉST SE DO DNE %d" % d, ZE if d == ces else CE, T.kal_jdi)
+	if ces >= 0:
+		if d != ces:
+			_knof(Rect2(20, 570, S.x * 0.5 - 26, 44), "ZPÁTKY DO DNE %d" % ces, ZE, T.H.cesta_zpet, 13)
+		_knof(Rect2(S.x * 0.5 + 6, 570, S.x * 0.5 - 26, 44), "OPRAVDU ZŮSTAT?" if T.kal_jist else "ZŮSTAT TADY", Color(0.35, 0.38, 0.44), T.kal_zustan, 13)

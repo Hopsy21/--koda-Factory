@@ -521,7 +521,6 @@ func _mesto():
 var dv_u: Variant = null
 var tv_m: Variant = null
 var sv_ : Variant = null
-var tv = false
 var d_t = 0.0
 
 func _muj_dum():
@@ -652,17 +651,12 @@ func _muj_dum():
 	_k(Vector3(-5.35, 1.15, -0.2), Vector3(0.08, 0.95, 1.6), Color(0.05, 0.05, 0.06))
 	tv_m = StandardMaterial3D.new()
 	tv_m.albedo_color = Color(0.03, 0.03, 0.04)
-	tv_m.emission_enabled = true
-	tv_m.emission = Color(0.25, 0.5, 0.9)
-	tv_m.emission_energy_multiplier = 0.0
 	var ob = MeshInstance3D.new()
 	ob.mesh = BoxMesh.new()
 	ob.mesh.size = Vector3(0.02, 0.84, 1.48)
 	ob.material_override = tv_m
 	ob.position = DUM + Vector3(-5.3, 1.15, -0.2)
 	add_child(ob)
-	tv_l = H.mesto._lab(self, "", DUM + Vector3(-5.28, 1.15, -0.2), PI * 0.5, 0.12, Color.WHITE)
-	tv_l.shaded = false
 	# knihovna s modely trolejbusu
 	for y in [0.1, 0.65, 1.2, 1.75]:
 		_k(Vector3(1.3, y, 0.4), Vector3(0.4, 0.05, 1.5), dr)
@@ -803,9 +797,6 @@ func _muj_dum():
 		add_child(o)
 		sv_.append(o)
 
-var tv_l: Variant = null
-const PORADY = ["POČASÍ\nZítra polojasno,\n14 stupňů", "ZPRÁVY\nNová dálnice\nTěsto – Hradějčín", "SPORT\nHradějčín – Těsto\n2 : 2", "DOKUMENT\nHistorie trolejbusů"]
-
 func co():
 	# co se da v dome delat
 	if H.v_aute != null:
@@ -820,6 +811,8 @@ func co():
 
 func udelej(k):
 	var W = H.vlaky
+	if not H.sml.smim(k):
+		return
 	if k == "lednice":
 		H.zvuk3("cvak", H.hrac.global_position)
 		H.stare.sila = maxf(H.stare.sila, 90.0)
@@ -829,9 +822,7 @@ func udelej(k):
 		posun_cas(10.0)
 		H.zprava("Osprchováno, jsi jako znovuzrozený člověk. Je %s." % W.cas_text(), 4.0)
 	elif k == "gauc":
-		tv = true
-		posun_cas(30.0)
-		H.zprava("Půl hodiny u televize. Teď je %s." % W.cas_text(), 4.0)
+		H.tvs.menu()
 
 func posun_cas(m):
 	var W = H.vlaky
@@ -856,12 +847,8 @@ func _process(delta):
 	var n = [0.0, 0.5, 1.0, W.tma][H.noc]
 	var u_ = p.distance_to(DUM)
 	for i in range(sv_.size()):
-		sv_[i].visible = u_ < 45.0 and (n > 0.15 or i < 3)
+		sv_[i].visible = u_ < 45.0 and (n > 0.15 or i < 3) and (H.sml == null or H.sml.proud("del"))
 		sv_[i].light_energy = 0.55 + 0.7 * n
-	if u_ > 16.0:
-		tv = false
-	tv_m.emission_energy_multiplier = (0.5 + 0.15 * sin(W.cas_r * 5.0)) if tv else 0.0
-	tv_l.text = PORADY[int(W.cas_r / 9.0) % PORADY.size()] if tv else ""
 
 func postav():
 	_dalnice()

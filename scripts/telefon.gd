@@ -16,7 +16,8 @@ const MISTA = ["Hradějčín", "Hradějčín, sídliště", "Hradějčín, nádr
 const APKY = [["volat", "Telefon", Color(0.16, 0.62, 0.3)], ["zpravy", "Zprávy", Color(0.13, 0.5, 0.85)], ["sef", "Moje jízda", Color(0.78, 0.2, 0.16)], ["rady", "Jízdní řády", Color(0.12, 0.33, 0.68)],
 	["prace", "Do práce", Color(0.1, 0.5, 0.45)], ["domov", "Domů", Color(0.85, 0.5, 0.1)], ["mapa", "Mapa", Color(0.35, 0.6, 0.2)], ["vozy", "Moje vozy", Color(0.42, 0.3, 0.7)],
 	["sit", "Trolejka", Color(0.88, 0.16, 0.42)], ["foto", "Foťák", Color(0.3, 0.33, 0.38)], ["galerie", "Galerie", Color(0.95, 0.55, 0.12)], ["had", "Trolejhad", Color(0.15, 0.55, 0.3)],
-	["budik", "Budík", Color(0.2, 0.2, 0.24)], ["penize", "Peněženka", Color(0.22, 0.36, 0.42)], ["pocasi", "Počasí", Color(0.25, 0.62, 0.85)], ["svit", "Svítilna", Color(0.55, 0.5, 0.12)], ["noviny", "Noviny", Color(0.62, 0.1, 0.16)]]
+	["budik", "Budík", Color(0.2, 0.2, 0.24)], ["penize", "Peněženka", Color(0.22, 0.36, 0.42)], ["pocasi", "Počasí", Color(0.25, 0.62, 0.85)], ["svit", "Svítilna", Color(0.55, 0.5, 0.12)], ["noviny", "Noviny", Color(0.62, 0.1, 0.16)],
+	["smlouvy", "Smlouvy", Color(0.2, 0.42, 0.62)], ["kalendar", "Kalendář", Color(0.82, 0.22, 0.2)]]
 const Hovory = preload("res://scripts/hovory.gd")
 const Sit = preload("res://scripts/sit.gd")
 const Obraz = preload("res://scripts/telefon_obraz.gd")
@@ -40,8 +41,13 @@ var premie_od = 0             # kolik lidi jsem mel svezeno pri posledni premii
 var volal_den = -1
 var ceka_odp = []             # [za jak dlouho, kdo, text]
 
+var dov = ""                  # domlouvam si dovolenou: "" nic, "proc" sef ceka na duvod, jinak uz zna duvod a chce pocet dni
+var dobro = -1                # den volna, kdy jsem se dobrovolne prihlasil do prace
+
 func volno(d):
 	# jeden den z kazdych peti, pokazde jiny
+	if int(d) == dobro:
+		return false
 	var w = int(d) / 5
 	if int(d) in volno_navic:
 		return true
@@ -148,7 +154,7 @@ func zpet():
 		return
 	if strana == "hovor":
 		zaves()
-	otevri({"chat": "zpravy", "kom": "sit", "popis": "galerie", "fotka": "galerie", "clanek": "noviny"}.get(strana, "domu"))
+	otevri({"chat": "zpravy", "kom": "sit", "popis": "galerie", "fotka": "galerie", "clanek": "noviny", "smlouva": "smlouvy"}.get(strana, "domu"))
 
 func zavri():
 	if hovor != null:
@@ -187,6 +193,10 @@ func otevri(k):
 			if APKY[i][0] == k:
 				pr_z = Rect2(_misto_ikony(i) - Vector2(30, 30), Vector2(60, 60))
 				pr_t = 0.0
+	if k == "kalendar" and strana != "kalendar":
+		kal_den = int(H.vlaky.den)
+		kal_str = (kal_den - 1) / 35
+		kal_jist = false
 	strana = k
 	psani.text = ""
 	psani.release_focus()
@@ -199,6 +209,46 @@ func otevri(k):
 		sit.hraje = false
 	chat_p = 0.0
 	_kresli()
+
+func smlouva(k):
+	H.sml.vybrana = k
+	H.sml.jistota = ""
+	otevri("smlouva")
+
+var kal_den = 1                # vybrany den v kalendari
+var kal_str = 0
+var kal_jist = false
+
+func kal_vyber(d):
+	kal_den = d
+	kal_jist = false
+
+func kal_list(o):
+	kal_str = clampi(kal_str + o, 0, 27)
+	kal_jist = false
+
+func kal_jdi():
+	if H.v_aute != null and absf(H.v_aute.rychlost()) > 1.0:
+		H.zprava("Nejdřív zastav.", 3.0)
+	elif kal_den == H.cesta:
+		H.cesta_zpet()
+	elif kal_den != int(H.vlaky.den):
+		H.cesta_na(kal_den)
+
+func kal_zustan():
+	if not kal_jist:
+		kal_jist = true
+		return
+	kal_jist = false
+	H.cesta_zustat()
+
+func posun_dny(d):
+	# po trvalem prechodu do jineho dne nesmi zustat zaznamy z budoucnosti
+	sef = mini(sef, d)
+	volal_den = mini(volal_den, d)
+	zaloha_den = mini(zaloha_den, d)
+	nov.cteno = mini(nov.cteno, d)
+	nov.ohlas = mini(nov.ohlas, d)
 
 func dotek(_p):
 	tazeno = Vector2.ZERO
@@ -257,13 +307,18 @@ func _odesli(s):
 		otevri("sit")
 	_kresli()
 
-const SLOVA_SEF = [["volno", "volno"], ["dovolen", "volno"], ["nemoc", "nemoc"], ["spatne", "nemoc"], ["neprij", "nemoc"], ["rozbi", "servis"], ["porouch", "servis"], ["poruch", "servis"], ["oprav", "servis"], ["odtah", "servis"], ["zaloh", "zaloha"], ["pujc", "zaloha"], ["premi", "premie"], ["odmen", "premie"], ["penize", "premie"], ["prachy", "premie"], ["noveho", "novinky"], ["novink", "novinky"], ["objizd", "novinky"], ["zavren", "novinky"], ["linku", "jizda"], ["jizd", "jizda"], ["jak se", "jak"], ["jak je", "jak"], ["co delas", "jak"]]
+const SLOVA_SEF = [["dobrovoln", "dobro"], ["volno", "volno"], ["dovolen", "dovolena"], ["nemoc", "nemoc"], ["spatne", "nemoc"], ["neprij", "nemoc"], ["rozbi", "servis"], ["porouch", "servis"], ["poruch", "servis"], ["oprav", "servis"], ["odtah", "servis"], ["zaloh", "zaloha"], ["pujc", "zaloha"], ["premi", "premie"], ["odmen", "premie"], ["penize", "premie"], ["prachy", "premie"], ["noveho", "novinky"], ["novink", "novinky"], ["objizd", "novinky"], ["zavren", "novinky"], ["linku", "jizda"], ["jizd", "jizda"], ["jak se", "jak"], ["jak je", "jak"], ["co delas", "jak"]]
 const SLOVA_DIS = [["vlak", "vlaky"], ["zpozd", "vlaky"], ["silnic", "silnice"], ["objizd", "silnice"], ["zavren", "silnice"], ["domu", "domu"], ["hradejcin", "domu"], ["nahradni", "nb"], ["nb", "nb"]]
 const SLOVA_KAM = [["kde", "kde"], ["prijed", "prijed"], ["prijd", "prijed"], ["sejdem", "prijed"], ["kafe", "prijed"], ["benzin", "prijed"], ["odpocivad", "prijed"], ["vtip", "7"], ["jak se", "0"], ["jak je", "0"], ["vozovn", "1"], ["vuz", "2"], ["a1", "3"], ["pocasi", "13"], ["rodin", "12"], ["po smene", "8"], ["barack", "9"]]
 
 func _pochop(kdo, s):
 	# z vlastnich slov hrace pozna, co chce
 	var b = _bez(s)
+	if kdo == "ŠÉF" and dov != "":
+		# sef se na neco ptal, odpoved muze byt vlastnimi slovy
+		for q in [["nic", "d_nic"], ["nemoc", "d_nemoc"], ["spatne", "d_nemoc"], ["det", "d_deti"], ["dit", "d_deti"], ["syn", "d_deti"], ["dcer", "d_deti"], ["oprav", "d_oprava"], ["trolejbus", "d_oprava"]] if dov == "proc" else [["nic", "d_nic"], ["jed", "dni1"], ["1", "dni1"], ["dva", "dni2"], ["2", "dni2"], ["tri", "dni3"], ["3", "dni3"]]:
+			if b.contains(q[0]):
+				return q[1]
 	for q in {"ŠÉF": SLOVA_SEF, "DISPEČINK": SLOVA_DIS}.get(kdo, SLOVA_KAM):
 		if b.contains(q[0]):
 			return q[1]
@@ -305,7 +360,7 @@ func odjezdy(jm, n = 7):
 					for k in range(3):
 						var x = o + k * v["cyk"]
 						if x < 1435.0:
-							R.append(["v|%s|%s|%d|%d" % [jm, v["cislo"], j, int(round(fposmod(W.cas + x, 1440.0)))], x, W.cas_text(W.cas + x + 0.01), zp if k == 0 and x < v["cyk"] * 0.5 else 0.0, "%s  %s  kol. %d" % [v["cislo"], W.smer_jm(v, i, z), W.kolej(v, z)]])
+							R.append(["v|%s|%s|%d|%d" % [jm, v["cislo"], j, int(round(fposmod(W.cas + x, 1440.0)))], x, W.cas_text(W.cas + x + 0.01), zp if k == 0 and x < v["cyk"] * 0.5 else 0.0, "%s  %s  kol. %d" % [v["cislo"], W.smer_jm(v, i, z), W.kolej(v, z)] if H.zel == null or not H.zel.zavreno_za(v, i) else "%s  VÝLUKA, jede bus NB" % v["cislo"]])
 	for ln in W.spoje:
 		for q in W.odjezdy_linky(ln, jm):
 			var x = fposmod(q[0] + q[1] - W.cas, 1440.0) - q[1]
@@ -400,6 +455,8 @@ func _kresli():
 			_spoj(x)
 	elif strana == "prace" or strana == "domov":
 		popisek = "Vlakem do Kamenice a dál linkou 94, nebo rovnou linkou 90." if strana == "prace" else "Linkou 90 z autobusového nádraží, nebo vlakem z hlavního."
+		if strana == "domov" and H.sml.bydlim():
+			popisek = "Byt máš ve městě: Sídliště 1304 u Potravin. Do domku linkou 90 nebo vlakem."
 		y = 142.0
 		for x in _cesta([["Hradějčín", ["Kamenice", "Těsto"], 3], ["Kamenice, nádraží", ["Bus 94"], 2], ["Hradějčín, sídliště", ["Bus 90"], 2]] if strana == "prace" else [["Nádraží", ["Bus 90"], 2], ["Těsto hl. n.", ["Hradějčín", "Bohumín", "Eko", "město"], 4]]):
 			_spoj(x[0], x[1].replace("Nádraží Kamenice", "Kamenice"))
@@ -446,6 +503,8 @@ func _kresli():
 			R[-1]["zap"] = b == budik
 	elif strana == "penize":
 		y = 300.0
+		_radek("Výplata 25 000 Kč denně", H.vyp.stav(), "", "kc")
+		_radek("Poslední výplata", H.vyp.posl if H.vyp.posl != "" else "zatím žádná", "", "kc")
 		_radek("Jízdenka na vlak", "platí se při nástupu", "40 Kč", "vlak")
 		_radek("Lístek na linky 90, 94, A1 a NB", "zaměstnanecký", "zdarma", "bus")
 		_radek("Záloha od šéfa", "strhne se za dva dny" if zaloha_den >= 0 else "žádná", "-500 Kč" if zaloha_den >= 0 else "", "kc")
@@ -498,9 +557,34 @@ func _chat(kdo):
 func vlakno(kdo):
 	return zpravy.filter(func(q): return q[0] == kdo or q[0] == "JÁ" and (q[4] if q.size() > 4 else "ŠÉF") == kdo)
 
+func na_volnu():
+	return volno(H.vlaky.den) and H.vlaky.cas < 1200.0
+
+func _sef_volby():
+	if dov != "":
+		return Hovory.HRAC_DOV if dov == "proc" else Hovory.HRAC_DNI
+	return Hovory.HRAC_SEF + ([Hovory.DOBRO] if na_volnu() else [])
+
+func _dovolena(n):
+	# n dni od dneska, vecer uz od zitrka; co mam volne podle rozpisu, to se preskoci
+	var W = H.vlaky
+	var d = int(W.den) + (0 if dov == "nemoc" and W.cas < 1200.0 and not volno(W.den) and not H.vyp.pracoval() else 1)
+	var L = []
+	while L.size() < n:
+		if not volno(d):
+			volno_navic.append(d)
+			H.vyp.duvod[d] = dov
+			L.append(d)
+		d += 1
+	sef = maxi(sef, int(W.den) + 1 if L[0] <= int(W.den) + 1 else sef)
+	var k = "dov_" + dov
+	dov = ""
+	var kdy = ", ".join(L.map(func(x): return "dnes" if x == int(W.den) else ("zítra" if x == int(W.den) + 1 else "den %d" % x)))
+	return [k, "%s Volno: %s. Za každý den strhnu %s." % [Hovory.SEF[k], kdy, H.vyp.kc(H.vyp.VOLNO)]]
+
 func _co_psat(kdo):
 	if kdo == "ŠÉF":
-		return [["Co je dnes nového?", "novinky"], ["Můžu mít zítra volno?", "volno"], ["Rozbil se mi vůz.", "servis"]]
+		return _sef_volby() if dov != "" else [["Co je dnes nového?", "novinky"], ["Chci dovolenou.", "dovolena"], ["Můžu mít zítra volno?", "volno"], ["Rozbil se mi vůz.", "servis"] if not na_volnu() else Hovory.DOBRO]
 	if kdo == "DISPEČINK":
 		return Hovory.HRAC_DIS.slice(0, 3)
 	return [["Kde jsi?", "kde"], ["Přijeď na odpočívadlo!", "prijed"]] if kdo in _kam_lide() else []
@@ -521,7 +605,7 @@ func _odpoved(kdo, co):
 	if co == "diky":
 		return "Není zač!"
 	if co == "nevim":
-		return {"ŠÉF": "Tomuhle nerozumím. Chceš volno, zálohu, prémii, opravu vozu, nebo domluvit jízdu?", "DISPEČINK": "Umím poradit s vlaky, silnicemi, cestou domů a náhradní dopravou."}.get(kdo, ["Hm, to mě nenapadlo.", "Haha, jasně!", "To mi pak povíš osobně.", "Fakt? Tak to jo!", "Teď nestíhám, ale zní to dobře."].pick_random())
+		return {"ŠÉF": "Tomuhle nerozumím. Chceš dovolenou, volno, zálohu, prémii, opravu vozu, nebo domluvit jízdu?", "DISPEČINK": "Umím poradit s vlaky, silnicemi, cestou domů a náhradní dopravou."}.get(kdo, ["Hm, to mě nenapadlo.", "Haha, jasně!", "To mi pak povíš osobně.", "Fakt? Tak to jo!", "Teď nestíhám, ale zní to dobře."].pick_random())
 	if co.is_valid_int():
 		return H.kam.P.rod(H.kam.P.TEMATA[int(co)][1].pick_random(), kdo)
 	if kdo == "ŠÉF":
@@ -539,6 +623,7 @@ func volej(kdo):
 
 func zaves():
 	hovor = null
+	dov = ""
 	if hlas_p != null:
 		hlas_p.stop()
 
@@ -608,7 +693,7 @@ func _nabidni():
 	var kdo = hovor["kdo"]
 	var L = []
 	if kdo == "ŠÉF":
-		for q in Hovory.HRAC_SEF:
+		for q in _sef_volby():
 			L.append([q[0], _rekl_jsem.bind(q[0], q[1])])
 	elif kdo == "DISPEČINK":
 		for q in Hovory.HRAC_DIS:
@@ -643,7 +728,33 @@ func _sef(co):
 	# vyridi prosbu a vrati [klic hlasu, text]
 	var W = H.vlaky
 	var k = ""
+	if not co.begins_with("d_") and not co.begins_with("dni"):
+		dov = ""
 	match co:
+		"dovolena":
+			if volno_navic.any(func(d): return d > W.den):
+				k = "dov_uz"
+			else:
+				dov = "proc"
+				k = "dov_proc"
+		"d_nemoc", "d_deti", "d_oprava":
+			dov = co.substr(2)
+			k = "dov_dni"
+		"d_nic":
+			dov = ""
+			k = "dov_nic"
+		"dni1", "dni2", "dni3":
+			if dov == "" or dov == "proc":
+				dov = "proc"
+				k = "dov_proc"
+			else:
+				return _dovolena(int(co.right(1)))
+		"dobro":
+			if na_volnu():
+				dobro = int(W.den)
+				k = "dobro_ano"
+			else:
+				return ["", "Dneska máš normální směnu. Stačí přijít."]
 		"novinky":
 			return ["", _novinky()]
 		"volno":
@@ -910,7 +1021,7 @@ func krok(delta):
 	H.hud.text("telefon", ("VOLÁ ŠÉF" if prichozi != null else "TELEFON\n" + W.cas_text()) + ("  ●%d" % L if L > 0 else ""))
 
 func uloz():
-	return {"noviny": nov.uloz(), "sit": sit.uloz(), "zpravy": zpravy, "hlidam": hlidam, "neprectene": neprectene, "budik": budik, "sef": sef, "auto": auto_d, "volno_navic": volno_navic.slice(-6), "zaloha": zaloha_den, "premie": premie_od, "volal": volal_den}
+	return {"noviny": nov.uloz(), "sit": sit.uloz(), "zpravy": zpravy, "hlidam": hlidam, "neprectene": neprectene, "budik": budik, "sef": sef, "auto": auto_d, "dobro": dobro, "volno_navic": volno_navic.slice(-12), "zaloha": zaloha_den, "premie": premie_od, "volal": volal_den}
 
 func nacti(s):
 	if not s is Dictionary:
@@ -930,6 +1041,7 @@ func nacti(s):
 	var vn = s.get("volno_navic", [])
 	if vn is Array:
 		volno_navic = vn.map(func(q): return int(q))
+	dobro = int(s.get("dobro", -1))
 	zaloha_den = int(s.get("zaloha", -1))
 	premie_od = int(s.get("premie", 0))
 	volal_den = int(s.get("volal", -1))

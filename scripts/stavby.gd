@@ -11,7 +11,7 @@ const M = {
 	"benzinka": {"r": Rect2(-239, 6, 38, 90), "p": Vector3(-226.5, 0.0, 57), "ry": 0.0, "faze": [["s_benzinka_1_bourani", 6], ["", 8]], "bez": ["Zastavky_puvodni"]},
 	"nova_benzinka": {"r": Rect2(-219, 146, 78, 56), "p": Vector3(-178, 0.0, 174), "ry": PI, "faze": [["s_benzinka_velka_1_zaklady", 8], ["s_benzinka_velka_2_hruba_stavba", 9], ["s_benzinka_3", 10]], "bez": []},
 	"tocna": {"r": Rect2(126, 242, 52, 74), "p": Vector3(152, 0.0, 280), "ry": 0.0, "faze": [["s_kruhak_1_bourani", 6], ["s_kruhak_2_stavba", 8], ["s_kruhak_3_novy", 10]], "bez": ["Zastavka_puvodni", "Kiosek_puvodni"]},
-	"tovarna": {"r": Rect2(9, -18, 22, 36), "p": Vector3.ZERO, "ry": 0.0, "faze": [["s_tovarna_1_bourani", 12], ["s_tovarna_2_plocha", 13], ["", 14]], "bez": []},
+	"tovarna": {"r": Rect2(9, -18, 22, 36), "p": Vector3.ZERO, "ry": 0.0, "faze": [["s_stara_tovarna_uzavreni", 12], ["s_tovarna_1_bourani", 13], ["s_tovarna_2_plocha", 13.5], ["", 14]], "bez": []},
 	"namesti": {"r": Rect2(-67, -51.5, 97.3, 80), "p": Vector3.ZERO, "ry": 0.0, "dal": 30.0, "faze": [["s_namesti_1_bourani", 14], ["s_namesti_2_plocha", 16], ["s_namesti_3_stavba", 18], ["s_namesti_4_hotove", 21]], "bez": []},
 	"vlecka": {"r": Rect2(56, 330, 138, 96), "p": Vector3(-61, 0, 355), "ry": 0.0, "dal": 25.0, "faze": [["s_vlecka_1_stavba", 32], ["s_vlecka_2_hotova", 37]], "bez": []},
 	"nova_tovarna": {"r": Rect2(25, 365, 121, 55.5), "p": Vector3(86, 0, 397), "ry": 0.0, "dal": 30.0, "faze": [["s_nova_tovarna_1_zaklady", 30], ["s_nova_tovarna_2_stavba", 33], ["s_nova_tovarna_3_dokoncovani", 35], ["s_nova_tovarna_4_otevreni", 37], ["s_nova_tovarna_4_otevreni", 38]], "bez": []},
@@ -25,7 +25,7 @@ const S = {"vozovna": ["vozovna", 0, 3], "drat_vozovna": ["vozovna", 0, 3], "dra
 	"hl_n": ["hl_nadrazi", 0, 15], "zem_hn": ["hl_nadrazi", 0, 15], "odst": ["hl_nadrazi", 0, 17], "+odst": ["hl_nadrazi", 19, NIC],
 	"obchod": ["potraviny", 0, 10], "+zast_hn": ["silnice", 14, NIC],
 	"benzinka": ["benzinka", 0, 6], "stani_kam": ["benzinka", 0, 8], "kruhak": ["tocna", 0, 6], "kiosek": ["tocna", 0, 8], "+cesta": ["nova_vozovna", 7, NIC], "+sjezdy": ["nova_benzinka", 8, NIC], "+cerpani": ["benzinka", 6, NIC],
-	"hala_b": ["tovarna", 0, 12], "drat_hala": ["tovarna", 0, 12], "zast_tov": ["tovarna", 0, 14], "zast_tov2": ["tovarna", 0, 14], "zast_tov3": ["tovarna", 0, 14], "+zast_hl": ["tovarna", 14, NIC], "+zast_hl2": ["tovarna", 14, NIC], "hala_a": ["namesti", 0, 14], "tov_komin": ["namesti", 0, 14], "drat_tov": ["nova_tovarna", 37, NIC]}
+	"hala_b": ["tovarna", 0, 13], "drat_hala": ["tovarna", 0, 12], "zast_tov": ["tovarna", 0, 14], "zast_tov2": ["tovarna", 0, 14], "zast_tov3": ["tovarna", 0, 14], "+zast_hl": ["tovarna", 14, NIC], "+zast_hl2": ["tovarna", 14, NIC], "hala_a": ["namesti", 0, 14], "tov_komin": ["namesti", 0, 14], "drat_tov": ["nova_tovarna", 37, NIC]}
 const BEZ_SRAZKY = ["Zemina", "Podklad", "Vozovka", "Chodniky", "Obrubniky_a_chodniky", "Dlazba", "Vnitrek", "Hala_vnitrek", "Zem", "Plocha", "Prijezd_sever", "Trolej", "Hala_trolej", "Okoli", "Napojeni_na_silnici", "Kotelna_zem", "Silnice_puvodni", "Chodnik_puvodni", "Prijezd"]
 const TRAVA = ["trava"]
 var sk = {}                  # skupina -> [uzel, telo]
@@ -170,10 +170,10 @@ func _krok_dne(hned):
 		_kacej(z, _faze(z, D) >= 0)
 		if z == "tovarna":
 			_hlavni(D >= 14)
+			_montaz_vse(D >= 12)
 			if H.sez != null and not H.sez.haly.is_empty():
-				H.sez.haly[0].size.x = (9.4 if D >= 12 else 30.2) - H.sez.haly[0].position.x
+				H.sez.haly[0].size.x = (9.4 if D >= 13 else 30.2) - H.sez.haly[0].position.x
 		if z == "namesti":
-			_montaz_vse(D >= 14)
 			if H.nater != null and H.nater.tab_hist != null:
 				H.nater.tab_hist.visible = D < 14
 			if H.ced_tov != null:
@@ -192,6 +192,8 @@ func _krok_dne(hned):
 			H.sez.haly[1] = AABB(H.VOZ + Vector3(-13, 0, -13), Vector3(26, 8, 26)) if D < 3 else (AABB(Vector3(44.2, 0, -8.6), Vector3(20, 8, 30)) if D >= 12 else AABB())
 	H.vypinac = Vector3(38.3, 1.3, -2.0) if stav["vozovna"] >= 3 else H.VOZ + Vector3(-1.4, 1.4, -11.9)
 	_zastavky(hned)
+	if hned and H.zel != null:
+		H.zel.krok_dne(true)
 
 # ------------------------------------------------------------ ZASTAVKY
 # u velkych staveb: [misto, docasna od, docasna do]
@@ -386,7 +388,7 @@ func _montaz(n):
 		H.zprava("Montáž trolejbusů se přestěhovala do nového depa. Tvůj vůz už tam stojí." if n else "", 6.0)
 
 const DILNA = {"auto": Vector3(48.5, 0, 6), "autobus": Vector3(60.5, 0, 7)}      # nez se postavi nova tovarna, montuje se vse v depu
-const TOV = {"auto": Vector3(104, 0, 398), "autobus": Vector3(68, 0, 398), "trolejbus": Vector3(86, 0, 398)}
+const TOV = {"auto": Vector3(104, 0, 392), "autobus": Vector3(68, 0, 398), "trolejbus": Vector3(86, 0, 398)}
 func _montaz_nova(n):
 	# od dne 37 se montuje v nove tovarne na jihu mesta
 	if not n:

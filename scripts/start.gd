@@ -56,6 +56,7 @@ func _ready():
 	v.add_child(pruh)
 	_radek(v, RADY[randi() % RADY.size()], 19, Color(0.7, 0.77, 0.85))
 	get_tree().root.disable_3d = true
+	preload("res://scripts/denik.gd").zacatek()
 	ResourceLoader.load_threaded_request("res://main.tscn")
 
 func _radek(u, s, vel, c):
@@ -93,3 +94,7 @@ func hotovo():
 	for i in range(3):         # prvni snimky sveta jsou pomale, schova je obrazek
 		await get_tree().process_frame
 	queue_free()
+
+func _notification(w):
+	if w == NOTIFICATION_APPLICATION_PAUSED:       # odchod do pozadi behem nacitani neni pad
+		preload("res://scripts/denik.gd").v_poradku()

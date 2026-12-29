@@ -532,10 +532,14 @@ func _hotove():
 		var d = Vector3(z["d"].x, 0, z["d"].y)
 		var ry = atan2(-n.x, -n.z)           # celem ke koleji
 		var o = z["p"] + n * 1.9
-		_otoc(o, ry, [[Vector3(-0.0, 2.45, -0.2), Vector3(4.2, 0.12, 1.7), Color(0.27, 0.3, 0.34)], [Vector3(-2.0, 1.2, -0.95), Vector3(0.1, 2.4, 0.1), Color(0.27, 0.3, 0.34)], [Vector3(2.0, 1.2, -0.95), Vector3(0.1, 2.4, 0.1), Color(0.27, 0.3, 0.34)],
-			[Vector3(0, 1.35, -0.98), Vector3(3.9, 1.7, 0.04), Color(0.62, 0.74, 0.8)], [Vector3(0, 0.5, -0.6), Vector3(3.0, 0.08, 0.45), Color(0.55, 0.36, 0.2)], [Vector3(-1.2, 0.25, -0.6), Vector3(0.08, 0.5, 0.4), Color(0.27, 0.3, 0.34)], [Vector3(1.2, 0.25, -0.6), Vector3(0.08, 0.5, 0.4), Color(0.27, 0.3, 0.34)],
-			[Vector3(3.4, 1.5, 0.3), Vector3(0.08, 3.0, 0.08), Color(0.27, 0.3, 0.34)], [Vector3(3.4, 2.75, 0.3), Vector3(1.5, 0.75, 0.08), Color(0.88, 0.38, 0.1)]])
-		var x = o - n * 0.0 + Basis(Vector3.UP, ry) * Vector3(3.4, 0, 0.3)
+		var pr = load("res://models/s_zastavka_nova.glb").instantiate()      # stejny pristresek jako na novych zastavkach
+		pr.position = o
+		pr.rotation.y = ry
+		for g in pr.find_children("*", "GeometryInstance3D", true, false):
+			g.visibility_range_end = 190.0
+		cil.add_child(pr)
+		_otoc(o, ry, [[Vector3(4.4, 1.5, 0.3), Vector3(0.08, 3.0, 0.08), Color(0.27, 0.3, 0.34)], [Vector3(4.4, 2.75, 0.3), Vector3(1.5, 0.75, 0.08), Color(0.88, 0.38, 0.1)]])
+		var x = o - n * 0.0 + Basis(Vector3.UP, ry) * Vector3(4.4, 0, 0.3)
 		for v in [0.0, PI]:
 			var pp = x + Basis(Vector3.UP, ry + v) * Vector3(0, 0, 0.05)
 			_lab("TRAMVAJ %d" % (z["l"] + 1), Vector3(pp.x, 2.93, pp.z), ry + v, 0.26, Color(1, 1, 1), 90.0)

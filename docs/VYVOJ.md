@@ -19,6 +19,24 @@ Novinky 0.5.0 (`scripts/svet2.gd`, `scripts/mapa.gd`): větší mapa na západ, 
 
 Novinky 0.6.0 (`scripts/doprava.gd`): železnice kolem mapy, 5 nádraží, 4 vlaky podle jízdního řádu (každé nádraží jednou za hodinu, jízdenka 40 Kč), 2 přejezdy se závorami, srážky a vykolejení, herní čas (1 sekunda = 1 minuta) s dnem a nocí, doprava NPC (v menu zapnout/vypnout). Sloučené modely pro dopravu vyrábí `tools/npc.gd` do `models/npc/`.
 
+Novinky 1.20.0: denní výplata 25 000 Kč (`vyplata.gd`; bez práce se strhne 4 000 Kč, za volno na přání a dovolenou 1 000 Kč, vyúčtuje se ve 20:00), dovolená u šéfa s důvodem (hovor i chat) a dobrovolná služba na volnu,
+Kocour T89 se rozebírá na 143 dílů (`rozpad89.gd`, díly v `models/t89_dily.res` dělá `tools/t89_dily.gd`), díly jdou prodat a na vrakovišti koupit včetně skeletu (`t89.gd`); kusy po krajině zmizely,
+deník pádů (`denik.gd`): po pádu ukáže v menu zprávu ke zkopírování, nic se nikam neposílá; modely tratí a tramvají se už nenačítají ve vedlejším vlákně.
+
+Novinky 1.19.0: nové ovládání při chůzi a jízdě (kreslené symboly a kontrolky v `knof.gd`, tachometr `budik.gd`), písmo Barlow (licence OFL, `fonts/OFL.txt`).
+
+Novinky 1.18.1: tlačítko SKOK při chůzi.
+
+Novinky 1.18.0: televize vysílá jako opravdová stanice: TV noviny, Sport, Počasí, Dopravní podnik, Auto moto a Dokument, s moderátory ve studiu a znělkami; hlavní zpráva, běžící řádek, hodiny a předpověď se kreslí podle dne ve hře (`televize.gd`).
+
+Novinky 1.17.0: auto se ve velké rychlosti několikrát překulí a po třetím překulení je zdemolované (`_kutalej`, `zdemoluj` ve `vozidlo.gd`), v běžné zatáčce se už nepřevrátí; televize v domku a v bytě pouští sedm pořadů natočených ve hře (`televize.gd`, videa Ogg Theora ve `video/`, komentář čte Piper cs_CZ-jirka).
+
+Novinky 1.16.0: podnájem bytu v paneláku a smlouvy (elektřina, voda, internet, reklama na balkoně, pojištění auta) s týdenním vyúčtováním, domek má jen elektřinu a vodu (`smlouvy.gd`); kalendář v telefonu a cesta do jiného dne (`cesta_na` v `main.gd`, původní hra čeká v `*_ted.json`); kusy osmi vraků T89 a stavba vlastní T89 s motorem z Rys City 10 (`t89.gd`, kusy karoserie dělá `tools/t89_kusy.gd`).
+
+Novinky 1.15.0: nákladní vlak s Medvědem, jídelní a lůžkový vůz, opravdový sníh s kolejemi od kol a Vánoce (`zaver.gd`), střídání všech 19 tramvají, montáž tramvají v nové továrně, zastávka Kolejov s přestupem na tramvaj, tři vraky trolejbusů k opravě a panelák s výtahem a bytem (`panelak.gd`). Masku sněhu `models/snih_maska.res` vyrábí `tools/snih.gd`.
+
+Novinky 1.14.0: převrácený vůz se po chvíli sám postaví a z garáže už nejde vypadnout pod mapu. Den 12 se stará továrna uzavře (`s_stara_tovarna_uzavreni`). Dny 20 až 29 se přestaví všech devět ostatních nádraží, dny 30 až 50 se po úsecích A–G pokládají nové koleje s výlukami a náhradním autobusem NB. Od dne 38 odváží nová auta z továrny vlak po vlečce. Vše je v `zeleznice.gd`, modely jsou předem spojené v `models/z` (dělá je `tools/spojit.gd`).
+
 Novinky 1.13.0: den 14 se zavře stará továrna a do dne 21 na jejím místě vyroste Tovární náměstí s tržnicí a kavárnou; montáž je zatím v trolejbusovém depu. Den 30 až 37 se na jihu města staví nová továrna s linkami, roboty, kotelnou a vlečkou (`stavby.gd`, místa `namesti`, `nova_tovarna`, `vlecka`). Přestavěné hlavní nádraží má digitální displeje (`doprava.gd`, `_displej`), stará nádraží starší LED tabule.
 
 Novinky 1.12.0: linky 1 až 11 jezdí oběma směry podle jízdního řádu (`doprava.gd`, `LINKY_J`), časy jsou na zastávkách i v telefonu; den 10 nové Potraviny, den 12 až 14 nová silnice před hlavním nádražím, den 15 až 19 přestavba hlavního nádraží s podchodem, výtahy a digitálními tabulemi (`stavby.gd`, písmo `models/led.ttf`); linka 24 má jinou trasu pro kloubové vozy.

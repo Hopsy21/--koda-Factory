@@ -703,7 +703,10 @@ func sila_ted():
 
 func _krabice(R, T, c, h):
 	# prevracena matice kvadru: strela sem nesmi
-	var x = (T * Transform3D(Basis.from_scale(h), c)).affine_inverse()
+	var t = T * Transform3D(Basis.from_scale(h), c)
+	if absf(t.basis.determinant()) < 0.000001:      # schovany vuz ma nulovou velikost
+		return
+	var x = t.affine_inverse()
 	for i in range(3):
 		R.append(Vector4(x.basis.x[i], x.basis.y[i], x.basis.z[i], x.origin[i]))
 

@@ -4,6 +4,10 @@ var H = null
 var kam = null
 var yaw = PI
 var pit = 0.0
+const SKOK = 4.1             # vyskoci asi 0,8 m
+var chce_skok = 0.0        # tlacitko plati jeste chvilku, kdyz ho zmacknu tesne pred dopadem
+var vzduch = 9.0           # jak dlouho nestojim na zemi
+var pevna = null            # posledni misto, kde jsem stal na zemi
 var stoji_v = null         # vozidlo, ve kterem se prochazi
 
 func _ready():
@@ -25,6 +29,9 @@ func _ready():
 	kam.position.y = 1.6
 	add_child(kam)
 
+func skoc():
+	chce_skok = 0.15
+
 func krok(delta, pohyb, bezi):
 	rotation.y = yaw
 	kam.rotation.x = pit
@@ -33,6 +40,14 @@ func krok(delta, pohyb, bezi):
 	velocity.x = move_toward(velocity.x, v.x * r, 26.0 * delta)
 	velocity.z = move_toward(velocity.z, v.z * r, 26.0 * delta)
 	velocity.y = -0.5 if is_on_floor() else velocity.y - 9.8 * delta
+	vzduch = 0.0 if is_on_floor() else vzduch + delta
+	chce_skok -= delta
+	if chce_skok > 0.0 and vzduch < 0.1:
+		velocity.y = SKOK
+		chce_skok = 0.0
+		vzduch = 9.0
 	move_and_slide()
-	if global_position.y < -5.0:
-		global_position = Vector3(-18, 0.2, -2)
+	if is_on_floor() and global_position.y > -4.5:
+		pevna = global_position
+	if not global_position.is_finite() or global_position.y < -5.0:
+		H.zachran_hrace()

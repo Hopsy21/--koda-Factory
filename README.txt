@@ -3,7 +3,7 @@
           fanouškovská hra z českého města trolejbusů
 ================================================================
 
-  Verze:       1.13.0 (hra je stále ve vývoji)
+  Verze:       1.20.0 (hra je stále ve vývoji)
   Platforma:   Android, 64bitový telefon (arm64)
   Engine:      Godot 4.3
   Jazyk:       čeština
@@ -243,6 +243,22 @@ grafiku. Průběh vidíš na načítací obrazovce.
 ----------------------------------------------------------------
  CO JE NOVÉ
 ----------------------------------------------------------------
+
+  1.20.0
+    - denní výplata 25 000 Kč, bez práce srážka 4 000 Kč,
+      za volno na přání nebo dovolenou 1 000 Kč
+    - dovolená u šéfa s důvodem, dobrovolná jízda na volnu
+    - T89 se rozebírá na 143 dílů, díly jdou prodat a koupit
+      na vrakovišti
+    - deník pádů, zprávu z něj jde zkopírovat v menu
+
+  1.14.0 až 1.19.0
+    - přestavba ostatních nádraží a kolejí, vlečka, náhradní
+      autobus
+    - nákladní vlak, jídelní a lůžkový vůz, 19 tramvají
+    - sníh se stopami, Vánoce, panelák s bytem, smlouvy
+    - cesta do jiného dne, televize, překulení auta
+    - nové ovládání, skok
 
   1.13.0
     - den 14 až 21: na místě staré továrny vyroste Tovární náměstí

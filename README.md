@@ -197,6 +197,12 @@ Hotové APK přidá autor do části [Releases](https://github.com/Hopsy21/--kod
 
 Plány se můžou změnit.
 
+## Proč jsou ve hře České dráhy
+
+Hra se odehrává v Česku, proto má připomínat skutečnou českou železnici. Autor do ní vložil zvuky, hlášení a vlaky podle Českých drah. V příběhu si první vlaky půjčily Těstské dráhy, píše se o tom i v Těstských novinách, a postupně je přelakují na vlastní červenou.
+
+V APK mají půjčené vlaky na začátku nátěr a logo Českých drah. V projektu v tomto repozitáři mají rovnou logo Těstských drah. České dráhy s hrou nejsou spojené a nepodílely se na ní.
+
 ## Práva a poděkování
 
 Škoda a České dráhy jsou názvy svých vlastníků a jsou tu zmíněné bez spojení s nimi. Automobilky Kocour a Rys, vozy, města, linky, Těstské dráhy (TD) i Dopravní podnik města Těsto (DPMT) jsou vymyšlené.
